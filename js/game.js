@@ -10,7 +10,7 @@ const myInfo = () => ({ n: R.cleanName(opt.nick), c: opt.car, k: opt.col, rd: re
 /* ---------- витрина и ход заезда ---------- */
 function showroom() { R.clearEnts(); roster().slice(0, 8).forEach((p, i) => { const e = SV.makeEnt(p.id, i ? 'net' : 'me', p.n, p.c, p.k), row = Math.ceil(i/2); SV.place(e, S.tk, 24+(i ? 1+row*5.2 : 0), i ? (i%2 ? 1 : -1)*(3.2+row*.7) : 0, 0); e.show = true; V.addCar(e); S.ents.push(e); if (!i) S.me = e; }); }
 const atm = g => ({ tm: g ? g.tm|0 : opt.tm, ss: g ? g.ss|0 : opt.ss });
-function begin() { late = false; ready = 0; V.track(S.g.tr, atm(S.g)); SV.names.race(); R.setup(); S.phase = 'race'; V.cam.snap = true; V.cam.h = S.me ? S.me.h : 0; V.hudReset(); V.toast(S.tk.def.name, 2.2); SV.audio.mode(true); ui(); if (document.activeElement) document.activeElement.blur(); }
+function begin() { late = false; ready = 0; V.track(S.g.tr, atm(S.g)); SV.names.race(); R.setup(); S.phase = 'race'; V.cam.snap = true; V.cam.h = S.me ? S.me.h : 0; V.hudReset(); V.toast(S.tk.def.name, 2.2); SV.audio.mode(true); ui(); SV.visits.race(); if (document.activeElement) document.activeElement.blur(); }
 function startRace(tr) { if (!isHost() || !S.g) return; const g = S.g; if (tr != null) g.tr = tr; g.r++; g.gr = R.lineup(g, roster()); Object.assign(g, { ff: 0, res: null, ph: 'race', st: R.clock()+(g.ta ? 4.2 : 6) }); S.r = g.r; begin(); }
 function toLobby() { if (isHost()) { S.g.ph = 'lobby'; late = false; } ready = 0; S.phase = 'lobby'; SV.audio.mode(false); V.track(S.g.tr, atm(S.g)); showroom(); ui(); }
 
@@ -101,6 +101,7 @@ $('bSolo').onclick = () => { SV.audio.init(); saveNick(); say(''); reset(); S.so
 $('nick').value = opt.nick; $('nick').oninput = saveNick;
 // заезд на время: один на трассе, условия для всех одни
 SV.rec.init({ opt, nick(v) { $('nick').value = v; saveNick(); }, car(i) { opt.car = i; store.set('car', i); SV.audio.init(); SV.audio.rev(i); showroom(); ui(); }, start(tr) { SV.audio.init(); say(''); reset(); S.solo = true; S.g = SV.ta.fresh(tr); startRace(); } });
+SV.visits.init({ opt, touch: isTouch });
 $('bLeave').onclick = $('bQuit').onclick = () => toMenu(''); $('pOut').onclick = () => { const ta = S.g && S.g.ta, tr = S.tk.idx; toMenu(''); if (ta) SV.rec.show(true, tr); }; $('bGo').onclick = () => { SV.audio.init(); if (!S.net) return startRace(); ready = ready ? 0 : 1; SV.audio.sfx('ui'); ui(); }; $('bForce').onclick = () => startRace();
 $('bAgain').onclick = () => startRace(); $('bNext').onclick = () => startRace((S.g.tr+1)%SV.TRACKS.length); $('bLob').onclick = toLobby; $('bEnd').onclick = () => { S.endNow = true; };
 $('bCopy').onclick = async () => { const u = location.href.replace(/#.*$/, '')+'#'+S.net.code; try { if (isTouch && navigator.share) await navigator.share({ title: 'Семь ветров', text: 'Заходи в гонку, код '+S.net.code, url: u }); else { await navigator.clipboard.writeText(u); $('bCopy').textContent = 'Ссылка скопирована'; } } catch (e) { if (e.name !== 'AbortError') window.prompt('Скопируйте ссылку', u); } setTimeout(() => { $('bCopy').textContent = 'Поделиться ссылкой'; }, 2200); };
