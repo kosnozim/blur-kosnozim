@@ -87,7 +87,7 @@ function ui() {
 }
 const ST = [['Скорость', c => (c.max-58)/9], ['Разгон', c => (c.acc-20)/15], ['Сцепление', c => (c.grip-3)/8.5], ['Занос', c => (c.keep-.3)/.55], ['Прочность', c => (c.hp-60)/90], ['Тормоза', c => (c.brk-34)/29], ['Обочина', c => (c.off-.25)/.7], ['Вес', c => (c.mass-.45)/1.5]];
 function garage() { const c = SV.CARS[opt.car]; $('cName').textContent = c.name; $('cType').textContent = c.type; $('cFeel').textContent = c.feel; $('stats').innerHTML = ST.map(([n, f]) => `<span>${n}</span><div><i style="width:${Math.round(clamp(f(c), .06, 1)*100)}%"></i></div>`).join(''); $('cols').innerHTML = SV.COLORS.map((k, i) => `<button style="background:${k[1]}" aria-label="${k[0]}" title="${k[0]}" aria-pressed="${i === opt.col}" data-i="${i}"></button>`).join(''); }
-function pickCar(d) { opt.car = (opt.car+d+6)%6; store.set('car', opt.car); SV.audio.sfx('ui'); showroom(); ui(); }
+function pickCar(d) { opt.car = (opt.car+d+6)%6; store.set('car', opt.car); SV.audio.sfx('ui'); SV.audio.rev(opt.car); showroom(); ui(); }
 function say(m) { $('msg').hidden = !m; $('msg').textContent = m||''; }
 function reset() { S.net = null; S.id = 'me'; S.off = null; S.meta.clear(); S.seen.clear(); S.ring = []; S.g = null; S.r = 0; S.solo = false; S.pause = false; ready = 0; late = false; }
 function toMenu(m) { $('home').classList.remove('called'); if (S.net) { S.net.onEnd = () => {}; S.net.leave(); } reset(); S.phase = 'menu'; SV.audio.mode(false); showroom(); ui(); say(m); if (location.hash) history.replaceState(null, '', location.pathname+location.search); }

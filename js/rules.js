@@ -36,7 +36,7 @@ R.left = id => { const e = byId(id); if (!e) return; V().delCar(e); S.ents = S.e
 /* ---------- события: каждый шлёт кольцо последних, получатели отсекают повторы ---------- */
 const emit = R.emit = (...a) => { const ev = [++S.n, ...a]; S.ring.push(ev); if (S.ring.length > 20) S.ring.shift(); onEv(S.id, ev); };
 R.hear = (id, ring) => { if (!Array.isArray(ring)) return; const last = S.seen.get(id); let m = last||0; for (const ev of ring) if (Array.isArray(ev) && typeof ev[0] === 'number') { if (last != null && ev[0] > last && S.phase === 'race') try { onEv(id, ev); } catch (e) { /* чужое кривое сообщение */ } m = Math.max(m, ev[0]); } S.seen.set(id, m); };
-const near = e => V().near(e), snd = (e, n) => { if (near(e)) V().sfx(n); };
+const near = e => V().near(e), snd = (e, n) => { if (near(e)) V().sfx(n, e.car); };
 const fans = R.fans = (e, n, why) => { if (!e || !owned(e) || e.fin) return; e.fans = (e.fans||0)+n; if (e === S.me) V().fans(n, why); };
 const gone = (ids, boom) => { S.objs = S.objs.filter(o => { if (!ids.includes(o.id)) return true; V().fx.drop(o.id); if (boom && o.p) { if (o.k === 4 && !o.drop) V().fx.explode(o.p.x, o.p.y, o.p.z, W[4].col, .7); else V().fx.pop(o.p.x, o.p.y, o.p.z, W[o.k].col, .8); } return false; }); };
 function onEv(from, ev) {

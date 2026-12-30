@@ -50,12 +50,17 @@ const LAMP = [g => { g.moveTo(-7,-2); g.lineTo(-7,5); g.moveTo(-7,1.5); g.lineTo
   g => { g.moveTo(-6,5); g.lineTo(0,-1); g.lineTo(6,5); g.moveTo(-6,0); g.lineTo(0,-6); g.lineTo(6,0); }, g => { g.moveTo(2.5,-7.5); g.lineTo(-4,1); g.lineTo(0,1); g.lineTo(-2.5,7.5); g.lineTo(4.5,-1.5); g.lineTo(.5,-1.5); g.closePath(); }];
 const lamp = (i, on, col, X, Y) => { x.save(); x.translate(X, Y); x.lineWidth = 1.5; x.lineJoin = x.lineCap = 'round'; x.strokeStyle = on ? col : '#ffffff17'; if (on) { x.shadowColor = col; x.shadowBlur = 10*k; } x.beginPath(); LAMP[i](x); x.stroke(); x.restore(); };
 
+/* обороты по скорости и передаче: их же слышно в моторе (js/audio.js). 0.9 — холостой ход, 7.6 — пора переключать */
+S.rev = (e, rt) => {
+  const c = SV.CARS[e.car], sp = Math.hypot(e.vx, e.vz), f = Math.min(1.25, sp/c.max), g = Math.min(4, Math.floor(f*5)), thr = e.ctl && !(e.wreck > 0) ? e.ctl.thr||0 : 0; let rpm;
+  if (e.wreck > 0) rpm = 0; else if (rt < 0 || sp < 1.5) rpm = .9+thr*(5.4+Math.sin(rt*31)*.5); else { const r = f*5-g; rpm = (g ? 4.3 : 1.2)+r*(g ? 3.3 : 6.4)+(e.tail > 0 ? .9 : 0)+(e.air ? .8 : 0)-(thr ? 0 : .5); }
+  return { rpm, gear: g, thr, f };
+};
 S.reset = () => { Object.assign(st, { v: 0, vv: 0, r: 0, rv: 0, t: 0, gear: 0, sh: 0 }); };
 S.draw = (dt, e, hp, rt) => {
   if (!cv) { cv = document.getElementById('gz'); x = cv.getContext('2d'); }
   const c = SV.CARS[e.car]; st.t -= dt; if (st.t <= 0 || !back) { st.t = .5; const w = cv.getBoundingClientRect().width; if (!w) return; const q = Math.min(4, Math.max(1, Math.round(w/W*(devicePixelRatio||1)*4)/4)), id = q+c.key+document.fonts.status; if (id !== key) { key = id; k = q; L = LOOK[c.key]||LOOK.lis; cv.width = Math.round(W*k); cv.height = Math.round(H*k); build(); } }
-  const sp = Math.hypot(e.vx, e.vz), vf = e.vx*Math.sin(e.h)+e.vz*Math.cos(e.h), f = Math.min(1.25, sp/c.max), g = Math.min(4, Math.floor(f*5)), thr = e.ctl && !(e.wreck > 0) ? e.ctl.thr||0 : 0; let rpm;
-  if (e.wreck > 0) rpm = 0; else if (rt < 0 || sp < 1.5) rpm = .9+thr*(5.4+Math.sin(rt*31)*.5); else { const r = f*5-g; rpm = (g ? 4.3 : 1.2)+r*(g ? 3.3 : 6.4)+(e.tail > 0 ? .9 : 0)+(e.air ? .8 : 0)-(thr ? 0 : .5); }
+  const sp = Math.hypot(e.vx, e.vz), vf = e.vx*Math.sin(e.h)+e.vz*Math.cos(e.h), f = Math.min(1.25, sp/c.max), g = Math.min(4, Math.floor(f*5)); let rpm = S.rev(e, rt).rpm;
   if (g !== st.gear) { st.sh = g > st.gear ? .09 : 0; st.gear = g; } st.sh -= dt; if (st.sh > 0) rpm -= 1.2;
   let kmh = sp*3.6; const hot = rt > -1.6 && rt < -.5; if (hot) { const u = Math.sin((rt+1.6)/1.1*Math.PI); kmh = Math.max(kmh, u*SP.max); rpm = Math.max(rpm, u*TA.max); } // проверка приборов при включении
   // стрелка на пружине: чуть отстаёт и вздрагивает, как живая
