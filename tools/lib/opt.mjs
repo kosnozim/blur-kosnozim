@@ -1,0 +1,9 @@
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { dedup, prune, weld, quantize, reorder, meshopt } from '@gltf-transform/functions'; import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer'; import fs from 'fs';
+await MeshoptEncoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+const here = new URL('.', import.meta.url).pathname, out = here+'../../assets/cars'; fs.mkdirSync(out, { recursive: true });
+for (const k of process.argv.slice(2)) { const d = await io.read(`${here}../cars/out/${k}.glb`);
+  for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) { const c1 = p.getAttribute('COLOR_1'), c0 = p.getAttribute('COLOR_0'), a = p.getAttribute('_AUX'); if (m.getName() === 'body') { const s = (x, i) => [...x.getArray().slice(i*4, i*4+4)].map(v => +v.toFixed(3)); console.log(k, 'c0', s(c0, 5000), 'c1', c1 && s(c1, 5000), 'aux', s(a, 5000), c0.getComponentType(), a.getComponentType()); } if (c1) p.setAttribute('COLOR_1', null); const v = a.getArray(); for (let i = 0; i < v.length; i++) v[i] = Math.min(1, Math.max(0, v[i])); a.setArray(v); }
+  const names = new Set(); d.getRoot().listMeshes().forEach(m => m.listPrimitives().forEach(p => p.listSemantics().forEach(s => names.add(s))));
+  await d.transform(dedup(), weld(), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeColor: 8, quantizeGeneric: 8 }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeNormal: 10, quantizeColor: 8, quantizeGeneric: 8 }));
+  await io.write(`${out}/${k}.glb`, d); console.log(k, [...names].join(), fs.statSync(`${out}/${k}.glb`).size, d.getRoot().listMeshes().map(m => m.getName()+':'+m.listPrimitives().map(p => p.getAttribute('POSITION').getCount())).join(' ')); }

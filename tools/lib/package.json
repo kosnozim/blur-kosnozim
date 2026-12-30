@@ -1,0 +1,19 @@
+{
+  "name": "sem-vetrov-lib",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "bundle": "esbuild entry.js --bundle --minify --format=iife --global-name=THREE --target=es2020 --legal-comments=eof --outfile=../../lib/three.bundle.js",
+    "cars": "node opt.mjs buran krechet lis poloz strizh vepr"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0",
+    "n8ao": "^2.1.2",
+    "postprocessing": "^6.39.6",
+    "three": "^0.180.0"
+  }
+}

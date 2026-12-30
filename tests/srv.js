@@ -1,0 +1,3 @@
+const http=require('http'),fs=require('fs'),path=require('path');const G=path.join(__dirname,'..'),T=__dirname;
+http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);let f=u.startsWith('/t/')?path.join(T,u.slice(3)):path.join(G,u==='/'?'index.html':u);
+fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.js':'text/javascript','.html':'text/html; charset=utf-8','.css':'text/css','.webp':'image/webp','.jpg':'image/jpeg','.json':'application/json','.woff2':'font/woff2'}[path.extname(f)]||'application/octet-stream'});r.end(b)})}).listen(8123);

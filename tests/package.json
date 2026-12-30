@@ -1,0 +1,5 @@
+{
+  "name": "sem-vetrov-tests",
+  "private": true,
+  "dependencies": { "peer": "^1.0.2", "playwright": "*" }
+}
