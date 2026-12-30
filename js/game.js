@@ -85,7 +85,7 @@ function ui() {
     const alone = !S.net; $('bGo').hidden = late; $('bGo').textContent = alone ? 'Старт' : ready ? 'Не готов' : 'Готов'; $('bGo').classList.toggle('hot', alone || !ready); $('bForce').hidden = alone || late || !h || !ready || rd === r.length; $('wait').hidden = alone; $('wait').textContent = late ? 'Гонка уже идёт. Ты поедешь в следующей, пока выбери машину.' : rd === r.length ? 'Все готовы, стартуем.' : 'Старт, когда все нажмут «Готов».'; }
   V.size();
 }
-const ST = [['Скорость', c => (c.max-58)/9], ['Разгон', c => (c.acc-20)/15], ['Сцепление', c => (c.grip-3)/8.5], ['Занос', c => (c.keep-.3)/.55], ['Прочность', c => (c.hp-60)/90], ['Тормоза', c => (c.brk-34)/29], ['Обочина', c => (c.off-.25)/.7], ['Вес', c => (c.mass-.45)/1.5]];
+const ST = [['Скорость', c => (c.max-58)/9], ['Разгон', c => (c.acc-20)/15], ['Сцепление', c => (c.grip-3)/8.5], ['Занос', c => (c.keep-.3)/.55], ['Прочность', c => (c.hp-90)/135], ['Тормоза', c => (c.brk-34)/29], ['Обочина', c => (c.off-.25)/.7], ['Вес', c => (c.mass-.45)/1.5]];
 function garage() { const c = SV.CARS[opt.car]; $('cName').textContent = c.name; $('cType').textContent = c.type; $('cFeel').textContent = c.feel; $('stats').innerHTML = ST.map(([n, f]) => `<span>${n}</span><div><i style="width:${Math.round(clamp(f(c), .06, 1)*100)}%"></i></div>`).join(''); $('cols').innerHTML = SV.COLORS.map((k, i) => `<button style="background:${k[1]}" aria-label="${k[0]}" title="${k[0]}" aria-pressed="${i === opt.col}" data-i="${i}"></button>`).join(''); }
 function pickCar(d) { opt.car = (opt.car+d+6)%6; store.set('car', opt.car); SV.audio.sfx('ui'); SV.audio.rev(opt.car); showroom(); ui(); }
 function say(m) { $('msg').hidden = !m; $('msg').textContent = m||''; }

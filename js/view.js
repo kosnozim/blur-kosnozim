@@ -49,7 +49,7 @@ function camera(dt) {
 }
 V.draw = dt => {
   const t = now(), e = camera(dt), race = S.phase === 'race', near = S.ents.map(c => [Math.hypot(c.x-cam.position.x, c.z-cam.position.z), c]).sort((a, b) => a[0]-b[0]);
-  near.forEach(([d, c], i) => { if (!c.mesh) return; if (c.show) c.vx = c.vz = 0; SV.poseCar(c.mesh, c, dt, t); SV.carLod(c.mesh, i < G.Q.lod && d < 34 ? 0 : 1); if (c.mesh.userData.beam) c.mesh.userData.beam.visible = d < 95 && G.u.uNight.value > .3 && !(c.wreck > 0); c.mesh.visible = (d > 3.1 || c === e) && (!(c.ghost || c.inv > t) || c.kind === 'me' || Math.sin(t*26) > -.55); fx.car(c, dt, S.tk.W+S.tk.wide(c.s||0), race || S.phase === 'res'); fx.bubble(c.id, c.calm > 0, c.x, c.y, c.z, t); });
+  near.forEach(([d, c], i) => { if (!c.mesh) return; if (c.show) c.vx = c.vz = 0; SV.poseCar(c.mesh, c, dt, t); SV.carLod(c.mesh, i < G.Q.lod && d < 34 ? 0 : 1); if (c.mesh.userData.beam) c.mesh.userData.beam.visible = d < 95 && G.u.uNight.value > .3 && !(c.wreck > 0); c.mesh.visible = (d > 3.1 || c === e) && (!(c.ghost || c.inv > t) || c.kind === 'me' || Math.sin(t*26) > -.55); fx.car(c, dt, S.tk.W+S.tk.wide(c.s||0), race || S.phase === 'res'); fx.bubble(c.id, c.calm > 0, c.x, c.y, c.z, t, c === S.me); });
   // витрина: мягкий ключевой свет со стороны камеры и холодный контровой
   X.studio(!race && e && !X.pod ? e : null, cam);
   if (!race && e && !X.pod) { const kx = cam.position.x-e.x, kz = cam.position.z-e.z, L = Math.hypot(kx, kz)||1, px = kx/L, pz = kz/L; G.dyn.add(3, e.x+px*3.4-pz*2.6, e.z+pz*3.4+px*2.6, 7.5, 7.5, KEY, 2.3, 0); G.dyn.add(3, e.x+px*2.6+pz*3.6, e.z+pz*2.6-px*3.6, 6, 6, RIM, 1.5, 0); }
