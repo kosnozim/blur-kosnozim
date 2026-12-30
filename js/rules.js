@@ -19,15 +19,15 @@ const spd = e => Math.hypot(e.vx, e.vz), alive = e => !e.fin && !(e.wreck > 0);
 R.maxHp = e => CARS[e.car].hp; R.raceTime = () => S.run ? S.tick/120 : clock()-S.g.st;
 
 /* ---------- состав ---------- */
-R.cleanName = n => String(n||'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 14) || 'Гонщик';
-R.info = p => ({ n: R.cleanName(p.n), c: clamp(p.c|0, 0, 5), k: clamp(p.k|0, 0, 7), rd: p.rd ? 1 : 0 });
+R.cleanName = n => String(n||'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 13) || 'Гонщик';
+R.info = p => ({ n: R.cleanName(p.n), c: clamp(p.c|0, 0, CARS.length-1), k: clamp(p.k|0, 0, 7), rd: p.rd ? 1 : 0 });
 R.freshG = (tr, tm, ss) => ({ ph: 'lobby', tr, lp: 3, bt: 5, sk: .95, r: 0, st: 0, gr: [], pt: {}, ff: 0, tm: tm|0, ss: ss|0 });
 // состав заезда собирает ведущий: [id, имя, машина, цвет, бот ли]
 R.lineup = (g, people) => { const rnd = SV.rng((Date.now()|0)+g.r*77), used = new Set(people.map(p => p.k)), l = people.map(p => [p.id, p.n, p.c, p.k, 0]); g.bt = Math.min(g.bt, SV.MAXCAR-l.length);
-  for (let i = 0; i < g.bt; i++) { let k = Math.floor(rnd()*8); while (used.has(k) && used.size < 8) k = (k+1)%8; used.add(k); l.push(['b'+i, BOTS[(i+g.r)%BOTS.length], Math.floor(rnd()*6), k, 1]); }
+  for (let i = 0; i < g.bt; i++) { let k = Math.floor(rnd()*8); while (used.has(k) && used.size < 8) k = (k+1)%8; used.add(k); l.push(['b'+i, BOTS[(i+g.r)%BOTS.length], Math.floor(rnd()*CARS.length), k, 1]); }
   for (let i = l.length-1; i > 0; i--) { const j = Math.floor(rnd()*(i+1)); [l[i],l[j]] = [l[j],l[i]]; } return l; };
 R.clearEnts = () => { for (const e of S.ents) V().delCar(e); S.ents = []; S.objs = []; V().fx.clear(); };
-const enter = (q, i) => { const g = S.g, [id, n, c, k, bot] = q, e = SV.makeEnt(id, bot ? 'bot' : id === S.id ? 'me' : 'net', R.cleanName(n), clamp(c|0,0,5), clamp(k|0,0,7)), p = SV.gridSlot(S.tk, i); SV.place(e, S.tk, p.s, p.d, -1); e.fans = 0; e.seed = i*13+g.r*5+3; e.skill = g.sk*(bot ? .97+SV.rng(e.seed)()*.06 : .95); V().addCar(e); S.ents.push(e); if (id === S.id) S.me = e; return e; };
+const enter = (q, i) => { const g = S.g, [id, n, c, k, bot] = q, e = SV.makeEnt(id, bot ? 'bot' : id === S.id ? 'me' : 'net', R.cleanName(n), clamp(c|0,0,CARS.length-1), clamp(k|0,0,7)), p = SV.gridSlot(S.tk, i); SV.place(e, S.tk, p.s, p.d, -1); e.fans = 0; e.seed = i*13+g.r*5+3; e.skill = g.sk*(bot ? .97+SV.rng(e.seed)()*.06 : .95); V().addCar(e); S.ents.push(e); if (id === S.id) S.me = e; return e; };
 R.setup = () => { const g = S.g; R.clearEnts(); S.me = null; S.rank = []; S.kills.clear(); S.wrecks.clear(); S.hitAt.clear(); S.gone = []; S.lead = []; S.ring = S.ring.slice(-3); Object.assign(S, { beep: 4, perfect: 0, pause: false, spec: null, endNow: false, warn: null, over: 0, place: 0 }); S.stat = { hit: 0, got: 0 };
   for (const k of S.tk.kites) { k.off = 0; k.gen = 0; k.kind = SV.kiteKind(k, g.r*3+g.tr); } g.gr.forEach(enter); R.rankLocal(); if (SV.ta) SV.ta.setup(); };
 R.revive = id => { const i = S.g.gr.findIndex(q => q[0] === id); if (i >= 0 && !byId(id)) { S.gone = S.gone.filter(x => x.id !== id); enter(S.g.gr[i], i); } };
@@ -81,7 +81,7 @@ function hurt(v, w, by, oid, nx, nz) {
 // вмятины от стен и бортов: добивают, но сами по себе не страшны
 R.scrape = (v, dmg) => { if (S.g.ta || !alive(v) || v.calm > 0 || v.inv > now() || dmg <= 0) return; v.hp -= dmg; if (v.hp <= 0) wreck(v); };
 function wreck(v) { if (v.wreck > 0) return; const mine = v.hitT && now()-v.hitT < 6; v.hp = 0; v.wreck = 2.6; v.vy = 9; v.y += .3; v.calm = v.tail = v.zap = v.stop = 0; v.spin = v.spin0 = 1.6; emit('w', v.id, mine ? v.hitBy : '', mine ? v.hitW : 8); }
-R.rescue = (e, full) => { if (!full && e.resAt > now()) return; e.resAt = now()+2; if (S.g.ta) return SV.ta.restart(e); const lim = S.tk.W*.5; SV.place(e, S.tk, e.s, S.tk.freeD(e.s, clamp(e.d, -lim, lim), 1.6), e.lap); const v = full ? 26 : 14; e.vx = Math.sin(e.h)*v; e.vz = Math.cos(e.h)*v; e.inv = now()+(full ? 2.5 : 1.5); if (full) { e.hp = R.maxHp(e); emit('r', e.id); } };
+R.rescue = (e, full) => { if (!full && e.resAt > now()) return; e.resAt = now()+2; if (S.g.ta) return SV.ta.restart(e); const lim = S.tk.W*.5; SV.place(e, S.tk, e.s, S.tk.clearD(e.s, clamp(e.d, -lim, lim), 1.6), e.lap); const v = full ? 26 : 14; e.vx = Math.sin(e.h)*v; e.vz = Math.cos(e.h)*v; e.inv = now()+(full ? 2.5 : 1.5); if (full) { e.hp = R.maxHp(e); emit('r', e.id); } };
 
 /* ---------- выстрел: dir 1 вперёд, −1 назад ---------- */
 R.fire = (e, dir) => {
@@ -107,11 +107,10 @@ const scr = (e, c, k) => { if (e === S.me && V().screen) V().screen(c, k); };
 const chase = R.chase = e => { let g = 1e9, k = -1; for (const o of S.objs) if (!o.drop && o.by !== e.id && (o.k === 0 || o.k === 1) && o.v > 0) { const q = S.tk.gap(o.s, e.s); if (q > 0 && q < (o.k ? 60 : 210) && q < g && (o.to === e.id || Math.abs(o.d-e.d) < 2.6)) { g = q; k = o.k; } } return k < 0 ? null : { k, gap: g }; };
 
 /* ---------- снаряды, мины, разряды ---------- */
-// выстрел Града: прямая в мире, а не вдоль дороги; упёрся в стену, остров или преграду — вспышка в этом месте
+// выстрел Града: прямая в мире, а не вдоль дороги; упёрся в стену или остров — вспышка в этом месте
 function shot(o, dt) {
   const tk = S.tk, f = o.f, hx = Math.sin(o.h), hz = Math.cos(o.h), all = Math.abs(o.v)*dt, n = Math.max(1, Math.ceil(all)), q = all/n; o.bx = f.x; o.bz = f.z; o.run = 0; let end = false;
-  for (let i = 0; i < n && !end; i++) { f.x += hx*q; f.z += hz*q; o.run += q; tk.locate(f); const D = Math.abs(f.d); end = D > tk.W+tk.wide(f.s)+3.7 || D < tk.isle(f.s)-.4;
-    if (!end) for (const b of tk.obN[f.idx]||[]) { const u = clamp((f.x-b.x)*b.ux+(f.z-b.z)*b.uz, -b.l, b.l); if (Math.hypot(f.x-b.x-b.ux*u, f.z-b.z-b.uz*u) < b.r+.2) { end = true; break; } } }
+  for (let i = 0; i < n && !end; i++) { f.x += hx*q; f.z += hz*q; o.run += q; tk.locate(f); const D = Math.abs(f.d); end = D > tk.W+tk.wide(f.s)+3.7 || D < tk.isle(f.s)-.4; }
   o.s = f.s; o.d = f.d; o.p = { x: f.x, y: f.gy, z: f.z }; if (end) V().fx.strike(f.x, f.gy, f.z); return end;
 }
 function objects(dt) {

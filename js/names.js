@@ -26,10 +26,10 @@ function draw() {
   tex = new T.CanvasTexture(c); tex.anisotropy = G.aniso; tex.colorSpace = T.NoColorSpace;
   mat = G.shader({ transparent: true, depthWrite: false, side: T.FrontSide, ...G.ADD, uniforms: { tN: { value: tex }, uMv: { value: SV.show.still ? 0 : 1 } },
     vertexShader: 'attribute vec4 aC; varying vec2 vQ; varying vec4 vC; void main(){ vQ=uv; vC=aC; gl_Position=projectionMatrix*svPlace(modelMatrix*vec4(position,1.)); }',
-    fragmentShader: `varying vec2 vQ; varying vec4 vC; uniform sampler2D tN; uniform float uMv; void main(){ if(uPass>.5&&uPass<1.5&&vW.y<vH) discard; float k=floor(vC.a),x=vQ.x; vec3 t=texture2D(tN,vec2((x+mod(k,2.))*.5,1.-(floor(k*.5)+1.-vQ.y)/${ROWS}.)).rgb; float L=length(vW-cameraPosition);
+    fragmentShader: `varying vec2 vQ; varying vec4 vC; uniform sampler2D tN; uniform float uMv; void main(){ float k=floor(vC.a),x=vQ.x; vec3 t=texture2D(tN,vec2((x+mod(k,2.))*.5,1.-(floor(k*.5)+1.-vQ.y)/${ROWS}.)).rgb; float L=length(vW-cameraPosition);
      float q=fract(uT*.083+k*.171),z=step(q,.045)*uMv; float fl=1.-z*.45*step(.45,svH1(vec2(floor(uT*17.),k))); float rim=min(1.,t.r*2.2),core=smoothstep(.5,.95,t.r);
      vec3 w=vec3(1.,.97,.94),c=(vC.rgb*rim*(1.-core)*.85+mix(vC.rgb,w,.62)*core*.95+vC.rgb*t.g*(1.-rim)*.10)*fl*mix(1.25,1.,uNight); float an=atan(vQ.y-.4999,(x-.4999)*4.)/6.2832; float run=smoothstep(.2,.95,.5+.5*cos((an*5.-uT*.5*uMv)*6.2832)); c+=(vC.brg*.55+vC.rgb*.45)*t.b*(.45+1.1*run);
-     c*=exp(-L*uFog.x*.55)*(uPass>.5?1.7:1.); gl_FragColor=vec4(c,uPass>.5&&uPass<1.5?clamp(max(c.r,max(c.g,c.b)),0.,1.)*.6:0.); }` });
+     c*=exp(-L*uFog.x*.55)*(uPass>.5?1.7:1.); gl_FragColor=vec4(c,0.); }` });
 }
 
 /* свободные места: не у финиша, не в тоннеле, не под эстакадой, не на мосту, развилке или трамплине, и не у столба */

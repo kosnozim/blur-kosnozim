@@ -2,23 +2,29 @@
 (function () {
 'use strict';
 const SV = window.SV, T = THREE, G = SV.gfx, S = SV.game, R = SV.rules, W = SV.WINDS, X = SV.show, { clamp, lerp, angDiff } = SV, $ = id => document.getElementById(id), now = () => SV.now();
-const V = SV.view = {}, cam = new T.PerspectiveCamera(62, 1, .3, 1700), canvas = $('gl'); let fx = null, pr = 1;
+const V = SV.view = {}, cam = new T.PerspectiveCamera(62, 1, .3, 1700), canvas = $('gl'); let fx = null, pr = 1, cut = 1;
 const camS = V.cam = { p: new T.Vector3(0,5,-10), h: 0, fov: 62, shake: 0, orb: .6, snap: true, back: 0 };
 const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const hex = k => SV.COLORS[k][1], fmt = V.fmt = ms => { const s = Math.max(0, ms)/1000, m = Math.floor(s/60); return m+':'+(Math.floor((s-m*60)*100)/100).toFixed(2).padStart(5, '0').replace('.', ','); }, sec = v => v.toFixed(1).replace('.', ',');
 
 /* ---------- запуск и размер ---------- */
-V.init = () => { G.init(canvas, cam); pr = Math.min(devicePixelRatio||1, G.Q.pr); V.size(); };
+V.init = () => { G.init(canvas, cam); recall(); V.size(); };
 // эффекты создаём после загрузки текстур: дыму нужна своя
-V.ready = () => { fx = V.fx = new SV.FX(G.scene); X.init(fx); };
+V.ready = () => { fx = V.fx = new SV.FX(G.scene); X.init(fx); V.fresh = 2; };
 let wide = 0, high = 0;
-V.size = () => { const w = canvas.clientWidth||innerWidth, h = canvas.clientHeight||innerHeight; wide = w; high = h; G.size(w, h, pr); cam.aspect = w/h; const menu = !$('menu').hidden;
+/* зеркало заднего вида: рамка и место заданы в стилях (#mir), картинку в неё рисует G.frame */
+const rear = V.rear = { k: 0, on: false, was: [], before() { const t = now(); this.was = S.ents.filter(c => c.mesh).map(c => [c.mesh, c.mesh.visible]); for (const c of S.ents) if (c.mesh) c.mesh.visible = c !== S.me && (!(c.ghost || c.inv > t) || Math.sin(t*26) > -.55); const b = fx.bub.get(S.me.id); if (b) { this.was.push([b, b.visible]); b.visible = false; } }, after() { for (const [m, v] of this.was) m.visible = v; } };
+rear.place = () => { const e = $('mir'), b = e.getBoundingClientRect(), d = e.clientLeft; G.rearBox({ x: b.left+d, y: b.top+d, w: Math.max(8, b.width-d*2), h: Math.max(4, b.height-d*2), r: Math.max(0, parseFloat(getComputedStyle(e).borderTopLeftRadius)-d) }, wide, high, pr); rear.box = b; };
+rear.update = (dt, on) => { const e = S.me; if (on !== rear.on) { rear.on = on; if (on) { document.body.dataset.mir = '1'; rear.place(); } else delete document.body.dataset.mir; } const k = clamp(rear.k+(on ? dt : -dt)*5, 0, 1); if (k !== rear.k) $('mir').style.opacity = rear.k = k; if (k && e && e.mesh) { const c = G.rv.cam, p = e.mesh.userData.gp||0, sx = Math.sin(e.h), sz = Math.cos(e.h); c.position.set(e.x+sx*1.2, e.y+1.55-Math.sin(p)*1.2, e.z+sz*1.2); c.up.set(0, 1, 0); c.lookAt(c.position.x-sx*Math.cos(p), c.position.y+Math.sin(p)-.06, c.position.z-sz*Math.cos(p)); c.updateMatrixWorld(); } };
+V.size = () => { const w = canvas.clientWidth||innerWidth, h = canvas.clientHeight||innerHeight; wide = w; high = h; pr = Math.max(.5, G.fit(w, h)*cut); G.size(w, h, pr); rear.place(); cam.aspect = w/h; const menu = !$('menu').hidden;
   if (menu && w > 860) cam.setViewOffset(w, h, -200, 0, w, h); else if (menu) cam.setViewOffset(w, h, 0, h*.26, w, h); else if (w < h && S.phase === 'race') cam.setViewOffset(w, h, 0, h*.09, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); };
 addEventListener('resize', () => V.size()); addEventListener('orientationchange', () => setTimeout(V.size, 250)); if (window.visualViewport) visualViewport.addEventListener('resize', () => V.size());
-// слабая видеокарта: понемногу снижаем разрешение
-let slow = 0, frames = 0, ease = 0; V.adapt = raw => { if (raw > .5) return; frames++; if (raw > .0235) slow++; if (frames >= 80) { if (slow > 50) { ease++; if (!G.ease(ease) && pr > .6) pr = Math.max(.6, pr*.86); V.size(); } frames = slow = 0; } };
+/* кадров мало: картинка отступает по шагу, а если совсем туго — сразу на два. Что подошло этому компьютеру, помним три дня */
+let slow = 0, frames = 0, sum = 0, ease = 0; const KEEP = 'sv.ease', step = () => { ease++; if (!G.ease(ease) && pr > .6) cut *= .86; };
+function recall() { try { const q = JSON.parse(localStorage.getItem(KEEP)); if (q && q[0] === G.tier && Date.now()-q[2] < 2592e5) for (let i = Math.min(12, q[1]|0); i > 0; i--) { ease++; if (!G.ease(ease)) cut *= .86; } } catch (e) { /* хранилище закрыто */ } }
+V.adapt = raw => { if (raw > .4) return; frames++; sum += raw; if (raw > .0225) slow++; if (frames < 45) return; if (slow > 26) { step(); if (sum/frames > .036) step(); V.size(); try { localStorage.setItem(KEEP, JSON.stringify([G.tier, ease, Date.now()])); } catch (e) { /* хранилище закрыто */ } } frames = slow = sum = 0; };
 V.track = (i, a) => { a = a || { tm: 0, ss: 0 }; const key = i+'|'+a.tm+'|'+a.ss; if (S.tk && S.tk.idx === i && V.atmKey === key) return; V.atmKey = key; if (S.w) { G.scene.remove(S.w.group); S.w.dispose(); } if (!S.tk || S.tk.idx !== i) { S.tk = new SV.Track(SV.TRACKS[i]); S.tk.idx = i; for (const k of S.tk.kites) k.kind = SV.kiteKind(k, i); }
-  S.w = SV.buildWorld(S.tk, SV.TIMES[a.tm][0], SV.SEASONS[a.ss][0]); X.track(S.tk, S.w); SV.names.place(S.tk.L|0); G.scene.add(S.w.group); mapBase(); };
+  S.w = SV.buildWorld(S.tk, SV.TIMES[a.tm][0], SV.SEASONS[a.ss][0]); X.track(S.tk, S.w); SV.names.place(S.tk.L|0); G.scene.add(S.w.group); mapBase(); V.fresh = Math.max(1, V.fresh||0); };
 
 /* ---------- машины и подписи ---------- */
 V.addCar = e => { e.mesh = SV.makeCar(e.car, hex(e.col)); G.scene.add(e.mesh); if (e.kind === 'me' || e.show) return; const d = e.tag = el('div', 'tag'); d.append(el('b'), el('span', '', e.name), el('i')); d.lastChild.append(el('u')); d.style.setProperty('--c', hex(e.col)); d.style.opacity = 0; $('tags').append(d); };
@@ -27,7 +33,7 @@ const KEY = G.C('#ffe6cc'), RIM = G.C('#9fc4ff'), v3 = new T.Vector3(), look = n
 /* Подписи не накладываются: ближние занимают место первыми, дальние сдвигаются вверх, а если места нет, скрываются */
 function tags(dt) {
   const on = S.phase === 'race', far = document.body.classList.contains('touch') ? 45 : 125, L = []; for (const e of S.ents) if (e.tag) { v3.set(e.x, e.y+1.95, e.z); const d = v3.distanceTo(cam.position); v3.project(cam); const ok = on && !e.gone && v3.z < 1 && d < far && Math.abs(v3.x) < 1.02 && Math.abs(v3.y) < 1.1 && e !== target(); if (ok) L.push({ e, d, x: (v3.x+1)/2*wide, y: (1-v3.y)/2*high }); else if (e.tv) { e.tag.style.opacity = 0; e.tv = 0; } }
-  L.sort((a, b) => a.d-b.d); boxes.length = 0;
+  L.sort((a, b) => a.d-b.d); boxes.length = 0; if (rear.on) { const b = rear.box; boxes.push({ x: b.left+b.width/2, y: b.top+b.height/2, w: b.width, h: b.height }); }
   for (const q of L) { const e = q.e, k = clamp(1.12-q.d/150, .56, 1); if (!e.tw) { e.tw = e.tag.offsetWidth; e.th = e.tag.offsetHeight; } const w = e.tw*k+8, h = e.th*k+4; let y = q.y, ok = false; for (let i = 0; i < 4 && !ok; i++) { ok = !boxes.some(b => Math.abs(b.x-q.x) < (b.w+w)/2 && Math.abs(b.y-(y-h/2)) < (b.h+h)/2); if (!ok) y -= h*.6; }
     const a = ok && y > 12 ? clamp((far-q.d)/(far > 99 ? 28 : 10), 0, 1) : 0; if (ok) boxes.push({ x: q.x, y: y-h/2, w, h }); const up = q.y-y; e.tu = e.tv ? lerp(e.tu||0, up, 1-Math.exp(-dt*12)) : up; e.ta2 = ok ? lerp(e.ta2||0, a, 1-Math.exp(-dt*12)) : 0; e.tag.style.transform = `translate(${(q.x-e.tw/2).toFixed(1)}px,${(q.y-e.tu-e.th).toFixed(1)}px) scale(${k.toFixed(3)})`; e.tag.style.opacity = e.ta2.toFixed(2); e.tv = 1;
     const pl = S.rank.indexOf(e)+1, hp = Math.round(clamp(e.hp/R.maxHp(e), 0, 1)*100); if (e.tp !== pl) { e.tag.firstChild.textContent = pl||''; e.tp = pl; e.tw = 0; } if (e.tq !== hp) { const u = e.tag.lastChild.firstChild; u.style.width = hp+'%'; u.className = hp < 35 ? 'low' : ''; e.tq = hp; } }
@@ -48,6 +54,7 @@ function camera(dt) {
   return e;
 }
 V.draw = dt => {
+  if (V.fresh) { if (V.fresh > 1) fx.warm(cam.position); G.prime(); if (V.fresh > 1) fx.clear(); V.fresh = 0; }
   const t = now(), e = camera(dt), race = S.phase === 'race', near = S.ents.map(c => [Math.hypot(c.x-cam.position.x, c.z-cam.position.z), c]).sort((a, b) => a[0]-b[0]);
   near.forEach(([d, c], i) => { if (!c.mesh) return; if (c.show) c.vx = c.vz = 0; SV.poseCar(c.mesh, c, dt, t); SV.carLod(c.mesh, i < G.Q.lod && d < 34 ? 0 : 1); if (c.mesh.userData.beam) c.mesh.userData.beam.visible = d < 95 && G.u.uNight.value > .3 && !(c.wreck > 0); c.mesh.visible = (d > 3.1 || c === e) && (!(c.ghost || c.inv > t) || c.kind === 'me' || Math.sin(t*26) > -.55); fx.car(c, dt, S.tk.W+S.tk.wide(c.s||0), race || S.phase === 'res'); fx.bubble(c.id, c.calm > 0, c.x, c.y, c.z, t, c === S.me); });
   // витрина: мягкий ключевой свет со стороны камеры и холодный контровой
@@ -55,7 +62,8 @@ V.draw = dt => {
   if (!race && e && !X.pod) { const kx = cam.position.x-e.x, kz = cam.position.z-e.z, L = Math.hypot(kx, kz)||1, px = kx/L, pz = kz/L; G.dyn.add(3, e.x+px*3.4-pz*2.6, e.z+pz*3.4+px*2.6, 7.5, 7.5, KEY, 2.3, 0); G.dyn.add(3, e.x+px*2.6+pz*3.6, e.z+pz*2.6-px*3.6, 6, 6, RIM, 1.5, 0); }
   const sp = e ? Math.hypot(e.vx, e.vz) : 0, live = race && e && !e.fin; fx.update(t, dt, cam, camS.h, live ? clamp((sp-48)/40, 0, .5)+(e.tail > 0 ? .5 : 0) : 0); X.update(t, dt, cam); SV.names.update(cam); const foc = X.pod ? X.gate : e && e.mesh ? e.mesh.position : cam.position; S.w.road.cars(S.ents); S.w.update(t, dt, cam, foc); tags(dt); marker();
   const me = S.me, mine = race && me && !me.fin; const go = !(S.solo && S.pause); SV.audio.engine({ me, ents: S.ents, cam, rt: race ? R.raceTime() : 0, run: race && go, live: !!mine && !(me.wreck > 0) && go, coast: !!(race && me && me.fin) && go, W: S.tk.W+(me ? S.tk.wide(me.s) : 0), wet: G.u.uWet.value, echo: !race ? .12 : me && (S.tk.def.overs||[]).some(f => Math.abs(S.tk.gap(f*S.tk.L, me.s)) < 11) ? .42 : ['salt','river'].includes(S.tk.def.key) ? .15 : .07 });
-  G.frame(dt, foc, { blur: live ? clamp((sp-32)/40, 0, 1)*.85+(e.tail > 0 ? .7 : 0) : 0, lens: lens(dt, t, live && e === me ? me : null) });
+  rear.update(dt, !!mine && !camS.back && filmed !== '1' && !X.still);
+  G.frame(dt, foc, { rear, blur: live ? clamp((sp-32)/40, 0, 1)*.7+(e.tail > 0 ? .3 : 0) : 0, lens: lens(dt, t, live && e === me ? me : null) });
   if (race && e && document.body.dataset.film !== '1') SV.gauge.draw(dt, e, clamp(e.hp/R.maxHp(e), 0, 1), R.raceTime());
   film(race && !X.still ? (R.raceTime() < -1.5 || (me && me.fin && X.fc && t < S.specAt) ? '1' : me && me.wreck > .35 ? '2' : '') : X.pod && t-X.pod.t0 < X.pod.wide ? '1' : '');
   if (X.pod) { const s = V.side = lerp(V.side||0, t-X.pod.t0 > X.pod.wide+.2 ? 1 : 0, 1-Math.exp(-dt*4)); if (s > .002) { if (wide > 860 || wide > high) cam.setViewOffset(wide, high, wide*.25*s, 0, wide, high); else cam.setViewOffset(wide, high, 0, high*.27*s, wide, high); } } else V.side = 0;
@@ -82,7 +90,7 @@ V.shake = v => { camS.shake = Math.max(camS.shake, v); }; // вспышка на
 let mk = null; V.mark = (e, t, w) => { const n = now(), h = $('hit'), more = mk && mk.t === 'h' && t !== 'b' && n-mk.at < 1.5; mk = { e, t, at: n, n: t === 'h' && more ? mk.n+1 : 1 };
   set(h.children[1], t === 'w' ? 'Разбил' : t === 'b' ? 'Щит' : 'Попал'+(mk.n > 1 ? ' ×'+mk.n : '')); set(h.children[2], e.name+(t === 'h' && W[w].dmg ? '  −'+W[w].dmg : t === 'b' ? ' закрылся' : '')); h.className = t; h.hidden = false; void h.offsetWidth; h.classList.add('on');
   SV.audio.sfx(t === 'b' ? 'shut' : 'mark', t === 'w' ? 2 : 1); if (t !== 'b') { fx.flash(e.x, e.y+1, e.z, '#ffffff', 16, 9, .25); if (touchy && navigator.vibrate) try { navigator.vibrate(t === 'w' ? [35,45,70] : 35); } catch (x) { /* не умеет */ } } };
-function marker() { const h = $('hit'); if (!mk) return; if (now()-mk.at > (mk.t === 'w' ? 1.5 : 1.15) || S.phase !== 'race') { mk = null; h.hidden = true; return; } const e = mk.e; v3.set(e.x, e.y+.9, e.z); v3.project(cam); const ok = v3.z < 1 && Math.abs(v3.x) < .92 && Math.abs(v3.y) < .8; h.classList.toggle('far', !ok); h.style.transform = `translate(${((ok ? v3.x+1 : 1)/2*wide).toFixed(1)}px,${((ok ? 1-v3.y : .62)/2*high).toFixed(1)}px)`; }
+function marker() { const h = $('hit'); if (!mk) return; if (now()-mk.at > (mk.t === 'w' ? 1.5 : 1.15) || S.phase !== 'race') { mk = null; h.hidden = true; return; } const e = mk.e; v3.set(e.x, e.y+.9, e.z); v3.project(cam); const ok = v3.z < 1 && Math.abs(v3.x) < .92 && Math.abs(v3.y) < .8; h.classList.toggle('far', !ok); h.style.transform = `translate(${((ok ? v3.x+1 : 1)/2*wide).toFixed(1)}px,${(ok ? (1-v3.y)/2*high : Math.max(.31*high, rear.on ? rear.box.bottom+66 : 0)).toFixed(1)}px)`; }
 V.screen = (col, k) => X.punch(Math.sqrt(k)*.8, col, .35); V.near = e => Math.hypot(e.x-cam.position.x, e.z-cam.position.z) < 130; V.sfx = (n, v) => SV.audio.sfx(n, v);
 V.hit = (e, w) => { const me = e === S.me, H = SV.FX.HUE, { x, y, z } = e; if (w === 0 || w === 4) { fx.boom(x, y, z, w ? .95 : .85, w ? H[4] : H[0].clone().lerp(new T.Color('#ff7a26'), .45)); if (!w) fx.swirl(x, y, z, W[0].col); V.wave(x, y+.8, z, .8); boomNear(x, z, .8); } else if (w === 1) fx.shards(x, y, z, W[1].col, e.vx, e.vz); else if (w === 3) fx.bolt(x, y, z); else { fx.pop(x, y, z, W[w].col, 1); fx.sparks(x, y, z, 24, 11, e.vx*.6, e.vz*.6); }
   if (me) { X.punch(w === 1 ? .35 : .8, H[w], .4); X.hurt(w === 1 ? .4 : .9); } };
@@ -107,7 +115,7 @@ V.hud = force => {
   S.rank.forEach((r, i) => { const li = ol.children[i], c = li.children; li.hidden = few >= 0 && (i < few || i > few+2); if (li.hidden) return; set(c[0], String(i+1)); c[1].style.background = hex(r.col); set(c[2], r.name); set(c[3], r.wreck > 0 ? 'авария' : i === 0 ? (r.fin ? 'финиш' : '') : rt < 1 ? '' : '+'+sec(r.gap||0)); const k = (r === me ? 'me' : '')+(r.fin ? ' fin' : ''); if (li.className !== k) li.className = k; });
   // последний круг: напоминаем о нём до самой черты
   const last = rt > 1.2 && !me.fin && me.lap >= g.lp-1, left2 = Math.max(0, g.lp*S.tk.L-me.total); $('fl').hidden = !last; $('lapN').classList.toggle('last', last); if (last) { set($('flN'), left2 >= 1000 ? (left2/1000).toFixed(1).replace('.', ',')+' км' : Math.ceil(left2/10)*10+' м'); $('fl').classList.toggle('near', left2 < 350); $('flB').style.transform = `scaleX(${clamp(1-left2/S.tk.L, 0, 1).toFixed(3)})`;
-    if (lastS < 1) { lastS = 1; V.banner('Последний круг', p === 1 ? 'Держи первое место' : `Сейчас ты ${p}-й из ${S.ents.length}`, 'pink', touchy ? 1.8 : 3); SV.audio.sfx('final'); SV.audio.last(true); X.punch(.5, '#ff2d7a', .6); } else if (lastS < 2 && left2 < S.tk.L*.5) { lastS = 2; V.toast('Последний круг: осталась половина', 2); SV.audio.sfx('lap'); } else if (lastS < 3 && left2 < 350) { lastS = 3; SV.audio.sfx('near'); } }
+    if (lastS < 1) { lastS = 1; V.banner('Последний круг', S.ents.length < 2 ? '' : p === 1 ? 'Держи первое место' : `Сейчас ты ${p}-й из ${S.ents.length}`, 'pink', touchy ? 1.8 : 3); SV.audio.sfx('final'); SV.audio.last(true); X.punch(.5, '#ff2d7a', .6); } else if (lastS < 2 && left2 < S.tk.L*.5) { lastS = 2; V.toast('Последний круг: осталась половина', 2); SV.audio.sfx('lap'); } else if (lastS < 3 && left2 < 350) { lastS = 3; SV.audio.sfx('near'); } }
   // скорость, здоровье, слоты
   const sl = me.sel+'|'+me.wind.map(b => b.k+':'+b.n).join(); if (sl !== slotWas) { slotWas = sl; [...$('win').children].forEach((q, i) => { const b = me.wind[i], w = b && W[b.k]; q.innerHTML = w ? SV.icon(b.k, w.col, 3)+(b.n > 1 || w.n > 1 ? `<em>${b.n}</em>` : '') : ''; q.style.setProperty('--c', w ? w.col : 'transparent'); q.className = 'slot'+(w ? ' full' : '')+(w && i === me.sel ? ' sel' : ''); q.setAttribute('aria-label', w ? w.name : 'Пустой слот'); }); const b = me.wind[me.sel], w = b && W[b.k]; $('wn').hidden = !w; if (w) { set($('wnN'), w.name); set($('wnH'), w.fwd === w.back ? '↑ '+w.hint : '↑ '+w.fwd+'   ↓ '+w.back); } }
   $('kh').hidden = rt > 2.5 || document.body.classList.contains('touch');
@@ -120,5 +128,5 @@ V.hud = force => {
 // отрыв от рекорда на промежуточной отсечке
 let dT = 0; V.delta = d => { const e = $('dl'); e.textContent = SV.rec.diff(d); e.className = d < 0 ? 'up' : 'down'; e.hidden = false; dT = now()+2.2; };
 V.hudReset = () => { $('dl').hidden = true; dT = 0; slotWas = '?'; $('feed').textContent = ''; $('fans').classList.remove('on'); fT = 0; hudAt = 0; lastS = 0; SV.gauge.reset(); $('ban').hidden = true; $('fl').hidden = true; S.wave = null; X.reset(); };
-V.finish = () => { const p = R.isHost() ? (R.rankLocal(), S.rank.indexOf(S.me)+1) : S.ents.filter(e => e.fin && e.fin < S.me.fin).length+1; const m = X.METAL[p-1]; V.banner(p === 1 ? 'Победа' : 'Финиш', m ? `${p} место, ${m.name.toLowerCase()}` : p+' место', ['gold','silver','bronze'][p-1]||'cyan', 3.4); V.sfx('fin'); $('fl').hidden = true; S.specAt = now()+3.4; X.finishCam(S.me); };
+V.finish = () => { const p = R.isHost() ? (R.rankLocal(), S.rank.indexOf(S.me)+1) : S.ents.filter(e => e.fin && e.fin < S.me.fin).length+1; const m = X.METAL[p-1]; const solo = S.g.gr.length < 2; V.banner(p === 1 && !solo ? 'Победа' : 'Финиш', solo ? 'Время '+fmt(S.me.fin) : m ? `${p} место, ${m.name.toLowerCase()}` : p+' место', ['gold','silver','bronze'][p-1]||'cyan', 3.4); V.sfx('fin'); $('fl').hidden = true; S.specAt = now()+3.4; X.finishCam(S.me); };
 })();

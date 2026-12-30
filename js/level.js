@@ -7,17 +7,17 @@ const NEON = { salt: '#ff2e88', light: '#ff8a1e', pass: '#ff3b2e', river: '#19d8
 const CONC = P('#ffffff',.8,0,0,1), DARK = P('#14161a',.5,.6), STEEL = P('#8d9296',.38,.9,0,0);
 
 /* стрелка: трубка-уголок. Цвет накаляется в середине, вспышка бежит от стрелки к стрелке в сторону поворота.
-   aE: номер по порядку, сторона (1 — вправо, -1 — влево, если смотреть на щит), стрелок на щите; лежит ли на дороге */
+   aE: номер по порядку, сторона (1 — вправо, -1 — влево, если смотреть на щит), стрелок на щите */
 let mat; const arrowMat = () => mat || (mat = G.shader({ transparent: true, depthWrite: false, side: T.DoubleSide, ...G.ADD, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
-  vertexShader: 'attribute vec2 uv2x; attribute vec4 aE; attribute vec3 aC; varying vec2 vQ; varying vec4 vE; varying vec3 vC; void main(){ vQ=uv2x; vE=aE; vC=aC; gl_Position=projectionMatrix*svPlace(modelMatrix*vec4(position,1.)); }',
-  fragmentShader: `varying vec2 vQ; varying vec4 vE; varying vec3 vC;
+  vertexShader: 'attribute vec2 uv2x; attribute vec3 aE; attribute vec3 aC; varying vec2 vQ; varying vec3 vE; varying vec3 vC; void main(){ vQ=uv2x; vE=aE; vC=aC; gl_Position=projectionMatrix*svPlace(modelMatrix*vec4(position,1.)); }',
+  fragmentShader: `varying vec2 vQ; varying vec3 vE; varying vec3 vC;
    float seg(vec2 p,vec2 a,vec2 b){ vec2 q=p-a,d=b-a; return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.)); }
-   void main(){ if(uPass>.5&&uPass<1.5&&vW.y<vH-.1) discard; float L=length(vW-cameraPosition),aa=clamp(L*.0016,0.,.05);
+   void main(){ float L=length(vW-cameraPosition),aa=clamp(L*.0016,0.,.05);
     float n=vE.z,x=vE.y>0.?vQ.x:n-vQ.x,i=clamp(floor(x),0.,n-1.); vec2 p=vec2(x-i,vQ.y); float d=min(seg(p,vec2(.30,.16),vec2(.70,.5)),seg(p,vec2(.70,.5),vec2(.30,.84)));
     float ph=fract(uT*1.5-(vE.x+i/n)*.17); float run=.42+.95*smoothstep(.5,0.,ph);
     float core=smoothstep(.055+aa,.022,d),tube=smoothstep(.10+aa,.055,d),halo=exp(-d*d*58.)*.20; vec3 c=vC*(tube*2.6+halo)+mix(vC,vec3(1.),.55)*core*1.9; c*=run;
-    vec2 e=min(vec2(vQ.x,vQ.y),vec2(n-vQ.x,1.-vQ.y)); if(vE.w<.5){ float f=min(e.x,e.y); c+=vC*(smoothstep(.055,.035,f)*smoothstep(.012,.024,f)*1.1); } else c*=.62;
-    c*=exp(-L*uFog.x*.45)*mix(1.15,1.,uNight); float h=.25+.75*exp(-max(0.,vW.y-vH)*.3); gl_FragColor=vec4(c,uPass>.5&&uPass<1.5?h*clamp(max(c.r,max(c.g,c.b)),0.,1.):0.); }` }));
+    vec2 e=min(vec2(vQ.x,vQ.y),vec2(n-vQ.x,1.-vQ.y)); float f=min(e.x,e.y); c+=vC*(smoothstep(.055,.035,f)*smoothstep(.012,.024,f)*1.1);
+    c*=exp(-L*uFog.x*.45)*mix(1.15,1.,uNight); gl_FragColor=vec4(c,0.); }` }));
 
 SV.levels3d = w => {
   const { tk, track, key, at, Q, ext, spots, lit, lampPos, groundAt, placed, near } = w, W = tk.W, col = C(NEON[tk.key] || '#ff2e88'), GLOW = (c, e) => P(c, .4, 0, e), NE = GLOW(col, .6), city = key === 'salt', ice = key === 'ice';
@@ -50,15 +50,13 @@ SV.levels3d = w => {
     for (let s = q.s0+8; s < q.s1; s += 24) { const p = tk.at(s, 0); placed.push({ x: p.x, z: p.z, a: p.a, w: (W+30)*2, d: 34, R: W+34, nt: 1 }); }
   }
 
-  /* --- неоновые стрелки: щиты по внешнему краю крутого поворота и стрелки на асфальте перед ним --- */
-  const g = new K.Geo([['uv2x',2],['aE',4],['aC',3]]), rgb = [col.r, col.g, col.b], quad = (q, n, ph, dir, flat) => { const uv = [[0,0],[n,0],[n,1],[0,1]]; g.quad(...q, [i => uv[i], [ph, dir, n, flat], rgb]); };
+  /* --- неоновые стрелки: щиты по внешнему краю крутого поворота. На самой дороге стрелок нет --- */
+  const g = new K.Geo([['uv2x',2],['aE',3],['aC',3]]), rgb = [col.r, col.g, col.b], quad = (q, n, ph, dir) => { const uv = [[0,0],[n,0],[n,1],[0,1]]; g.quad(...q, [i => uv[i], [ph, dir, n], rgb]); };
   for (const t of tk.sharp) { const out = -t.dir, D = W+5.7; let ph = 0;
     for (let s = t.s0-20; s <= t.s1+3; s += 5.6, ph++) { if (tk.under(s, 2) || w.busy(s)) continue; const p = track.at(s, out*D), e = tk.at(s-34, 0), n = 2, h = 2.1, wd = h*n*.92, y = city ? 1.5 : 1.25; let a = Math.atan2(p.x-e.x, p.z-e.z); a = p.a+clamp(SV.angDiff(a-p.a), -.75, .75); if (near(p.x, p.z, s)[0] < W+3.6) continue;
       const c = Math.cos(a), z = Math.sin(a), B = (u, v, k) => [p.x+u*c+(k||0)*z, p.y+y+v, p.z-u*z+(k||0)*c], o = at(s).prop;
-      quad([B(wd/2,0), B(-wd/2,0), B(-wd/2,h), B(wd/2,h)], n, ph, t.dir > 0 ? -1 : 1, 0); const m = B(0, -.14, .10); o.box(m[0], m[1], m[2], a, wd+.3, h+.28, .14, DARK); for (const u of [-1,1]) { const b = B(u*wd*.33, 0, .14); o.box(b[0], p.y-.5, b[2], a, .14, y+.5, .14, STEEL, { faces: 'fblr' }); }
-      if (ph%2) { const q = tk.at(s, out*(W+2)); spots.push([3, q.x, q.z, 9, 9, col, 1.15, 0]); } }
-    // на дороге: три стрелки поперёк, ближе к повороту горят позже
-    for (let i = 0; i < 3; i++) { const s = t.s0-47+i*11; if (tk.isle(s) > .3 || tk.isle(s+5) > .3 || tk.ramps.some(r => tk.gap(r.s0, s) > -6 && tk.gap(r.s0, s) < r.len)) continue; const hw = 4.6, l = 4.2; quad([Q(s,hw,.035), Q(s,-hw,.035), Q(s+l,-hw,.035), Q(s+l,hw,.035)], 2, i*2-6, t.dir > 0 ? -1 : 1, 1); } }
+      quad([B(wd/2,0), B(-wd/2,0), B(-wd/2,h), B(wd/2,h)], n, ph, t.dir > 0 ? -1 : 1); const m = B(0, -.14, .10); o.box(m[0], m[1], m[2], a, wd+.3, h+.28, .14, DARK); for (const u of [-1,1]) { const b = B(u*wd*.33, 0, .14); o.box(b[0], p.y-.5, b[2], a, .14, y+.5, .14, STEEL, { faces: 'fblr' }); }
+      if (ph%2) { const q = tk.at(s, out*(W+2)); spots.push([3, q.x, q.z, 9, 9, col, 1.15, 0]); } } }
   if (!g.empty) { const m = g.mesh(arrowMat(), 1, 0); m.frustumCulled = false; m.renderOrder = 7; w.g.add(m); }
 };
 })();

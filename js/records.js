@@ -10,7 +10,14 @@
 'use strict';
 const SV = root.SV, S = SV.game, R = SV.rules, V = () => SV.view;
 const SERVER = 'https://script.google.com/macros/s/AKfycbwl8LxELxzU3ZABd9iZHfM-46lIAf_90rgiFbAtfox0MRmknlEPABO6CHla5KdD9PVC/exec'; // общая таблица (server/records.gs)
-const VER = 1, KEEP = 20, SAVE = 'sv.rec2', H = 1/120, RUN = 150; // если меняется скорость машин или трасса, поднять VER здесь и в server/records.gs и цифру в SAVE: старые времена станут несравнимы
+const VER = 1, KEEP = 20, SAVE = 'sv.rec3', H = 1/120, RUN = 150;
+/* В общей таблице перед именем стоит знак машины: ① — первая, ② — вторая. Он же говорит, по каким правилам ехали.
+   Изменилась скорость машин или трасса — старые времена несравнимы: сдвинь MARK к другим знакам (0x24D0 — ⓐ, ⓑ…) и подними цифру в SAVE.
+   Строки без нынешнего знака игра не показывает. Сам скрипт в Google при этом трогать не надо: он хранит шесть списков на трассу,
+   и машина с номером c лежит в списке c%6 */
+const MARK = 0x2460, CARS = SV.CARS.length;
+const pack = b => { const o = {}; for (const k in b) { const [tr, c] = k.split('/'), q = tr+'/'+c%6; (o[q] = o[q]||[]).push(...b[k].map(r => [String.fromCharCode(MARK+(+c))+r[0], ...r.slice(1)])); } return o; };
+const unpack = b => { const o = {}; for (const k in b) for (const r of Array.isArray(b[k]) ? b[k] : []) { if (!Array.isArray(r) || typeof r[0] !== 'string') continue; const c = r[0].charCodeAt(0)-MARK; if (c >= 0 && c < CARS && c%6 === +k.split('/')[1]) (o[k.split('/')[0]+'/'+c] = o[k.split('/')[0]+'/'+c]||[]).push([r[0].slice(1), ...r.slice(1)]); } return o; };
 // быстрее этого круг не проехать даже на предельной скорости, секунды
 const MIN = SV.LAPMIN = { salt: 26.5, light: 25.2, pass: 22.4, river: 22.8, taiga: 24.5, cliff: 24.5, forest: 22.2, ice: 25, gp: 24.4 };
 
@@ -23,13 +30,13 @@ function clean(tr, r) {
   const ok = Array.isArray(sp) && sp.length === 7 && sp.every((v, i) => Number.isInteger(v) && v > (i ? sp[i-1] : 0) && v < ms); return [R.cleanName(r[0]), ms, at, ok ? sp.slice() : []];
 }
 function merge(tr, car, rows) {
-  if (!Object.hasOwn(MIN, tr) || !(car >= 0 && car < 6) || !Array.isArray(rows)) return false; const k = tr+'/'+(car|0), m = new Map((board[k]||[]).map(r => [low(r[0]), r])); let ch = false;
+  if (!Object.hasOwn(MIN, tr) || !(car >= 0 && car < CARS) || !Array.isArray(rows)) return false; const k = tr+'/'+(car|0), m = new Map((board[k]||[]).map(r => [low(r[0]), r])); let ch = false;
   for (const q of rows.slice(0, 60)) { const r = clean(tr, q); if (!r) continue; const o = m.get(low(r[0])); if (!o || r[1] < o[1] || (r[1] === o[1] && r[2] < o[2])) { m.set(low(r[0]), r); ch = true; } }
   if (!ch) return false; const was = JSON.stringify(board[k]||[]); board[k] = [...m.values()].sort((a, b) => a[1]-b[1] || a[2]-b[2] || (low(a[0]) < low(b[0]) ? -1 : 1)).slice(0, KEEP); return JSON.stringify(board[k]) !== was;
 }
 const mergeAll = b => { let ch = false; if (b && typeof b === 'object') for (const k in b) { const [tr, c] = k.split('/'); if (merge(tr, +c, b[k])) ch = true; } return ch; };
 // лучшие на трассе: у каждого имени одна строка; car −1 — на любой машине
-function top(tr, car) { const m = new Map(); for (let c = 0; c < 6; c++) if (car == null || car < 0 || car === c) for (const r of board[tr+'/'+c]||[]) { const o = m.get(low(r[0])); if (!o || r[1] < o.ms) m.set(low(r[0]), { name: r[0], ms: r[1], at: r[2], sp: r[3], car: c }); } return [...m.values()].sort((a, b) => a.ms-b.ms || a.at-b.at); }
+function top(tr, car) { const m = new Map(); for (let c = 0; c < CARS; c++) if (car == null || car < 0 || car === c) for (const r of board[tr+'/'+c]||[]) { const o = m.get(low(r[0])); if (!o || r[1] < o.ms) m.set(low(r[0]), { name: r[0], ms: r[1], at: r[2], sp: r[3], car: c }); } return [...m.values()].sort((a, b) => a.ms-b.ms || a.at-b.at); }
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(board)); } catch (e) { /* хранилище закрыто */ } };
 try { mergeAll(JSON.parse(localStorage.getItem(SAVE))); } catch (e) { /* первый запуск */ }
 const changed = () => { save(); panel(); draw(); };
@@ -43,7 +50,7 @@ const call = async body => { const c = new AbortController(), tm = setTimeout(()
 const missing = b => { const o = {}; for (const k in board) { const have = new Map((Array.isArray(b[k]) ? b[k] : []).filter(Array.isArray).map(r => [low(String(r[0])), r[1]])), full = have.size >= KEEP ? Math.max(...have.values()) : 1e9, l = board[k].filter(r => { const h = have.get(low(r[0])); return h == null ? r[1] < full : r[1] < h; }); if (l.length) o[k] = l; } return o; };
 async function sync() {
   if (!url()) return; if (busy) { again = true; return; } busy = true;
-  try { let b = await call(); let ch = mergeAll(b); const m = missing(b); if (Object.keys(m).length) { b = await call(JSON.stringify({ v: VER, b: m })); ch = mergeAll(b) || ch; } state = 'ok'; if (ch) changed(); else draw(); } catch (e) { state = 'off'; draw(); }
+  try { let b = unpack(await call()); let ch = mergeAll(b); const m = missing(b); if (Object.keys(m).length) { b = unpack(await call(JSON.stringify({ v: VER, b: pack(m) }))); ch = mergeAll(b) || ch; } state = 'ok'; if (ch) changed(); else draw(); } catch (e) { state = 'off'; draw(); }
   busy = false; if (again) { again = false; sync(); }
 }
 

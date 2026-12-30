@@ -40,12 +40,12 @@ SV.atmos = (base, tm, ss) => {
 let ledM; SV.ledMat = () => ledM || (ledM = G.shader({ transparent: true, depthWrite: false, side: T.DoubleSide, ...G.ADD,
   vertexShader: 'attribute vec2 aE; varying vec2 vQ,vE; void main(){ vQ=uv; vE=aE; gl_Position=projectionMatrix*svPlace(modelMatrix*vec4(position,1.)); }',
   fragmentShader: `varying vec2 vQ,vE; float chev(vec2 q){ vec2 p=(q-.5)*2.; float d=abs(p.x-.18+abs(p.y)*.9)-.24; return step(d,0.)*step(abs(p.y),.8); }
-   void main(){ if(uPass>.5&&uPass<1.5&&vW.y<vH) discard; vec2 q=vQ; if(vE.y<-.5) q.x=1.-q.x; float sh=abs(vE.y)<.5?(q.x>.5?chev(vec2(q.x*2.-1.,q.y)):chev(vec2(1.-q.x*2.,q.y))):chev(q);
+   void main(){ vec2 q=vQ; if(vE.y<-.5) q.x=1.-q.x; float sh=abs(vE.y)<.5?(q.x>.5?chev(vec2(q.x*2.-1.,q.y)):chev(vec2(1.-q.x*2.,q.y))):chev(q);
     vec2 g=fract(vQ*vec2(16.,11.)); float lt=smoothstep(.48,.18,length(g-.5)); float ph=fract(uT*1.3-vE.x*.13); float run=.35+.65*smoothstep(.55,0.,ph);
     vec3 c=vec3(1.,.48,.06)*lt*(sh*(2.2+5.*run)+.05); float L=length(vW-cameraPosition); c*=exp(-L*uFog.x*.6-uFog.z*L*.03)*mix(.75,1.,uNight);
-    float h=.25+.75*exp(-max(0.,vW.y-vH)*.3); gl_FragColor=vec4(c,uPass>.5&&uPass<1.5?h*clamp(max(c.r,max(c.g,c.b)),0.,1.):0.); }` }));
+    gl_FragColor=vec4(c,0.); }` }));
 // вода: море у маяка и речки под мостами
-SV.waterMat = () => G.shader({ uniforms: { tN: { value: SV.tex.water } }, vertexShader: 'void main(){ gl_Position=projectionMatrix*svPlace(modelMatrix*vec4(position,1.)); }', fragmentShader: `uniform sampler2D tN; void main(){ vec3 V=vW-cameraPosition; float L=length(V); V/=L; vec2 p=vW.xz; vec3 a=texture2D(tN,p*.045+uT*vec2(.012,.018)).rgb+texture2D(tN,p*.013-uT*vec2(.006,.004)).rgb+texture2D(tN,p*.15+uT*vec2(-.03,.02)).rgb*.6-1.3; float k=mix(.55,.10,smoothstep(20.,500.,L)); vec3 n=normalize(vec3(a.x*k,1.,a.y*k)); vec3 r=reflect(V,n); r.y=abs(r.y); float f=.02+.98*pow(1.-max(0.,dot(-V,n)),5.); vec3 c=vec3(.0015,.006,.008)+vec3(.006,.03,.04)*(1.-uNight)+svRad(r,.18)*f; float s=max(0.,dot(r,uMoonD)); c+=vec3(.75,.85,1.)*(pow(s,420.)*5.+pow(s,60.)*.28)*f*2.; c+=svStat(p)*.02; gl_FragColor=vec4(svFog(c,vW),1.); }` });
+SV.waterMat = () => G.shader({ uniforms: { tN: { value: SV.tex.water } }, vertexShader: 'void main(){ gl_Position=projectionMatrix*svPlace(modelMatrix*vec4(position,1.)); }', fragmentShader: `uniform sampler2D tN; void main(){ vec3 V=vW-cameraPosition; float L=length(V); V/=L; vec2 p=vW.xz; vec3 a=texture2D(tN,p*.045+uT*vec2(.012,.018)).rgb+texture2D(tN,p*.013-uT*vec2(.006,.004)).rgb+texture2D(tN,p*.15+uT*vec2(-.03,.02)).rgb*.6-1.3; float k=mix(.55,.10,smoothstep(20.,500.,L)); vec3 n=normalize(vec3(a.x*k,1.,a.y*k)); vec3 r=reflect(V,n); r.y=abs(r.y); float f=.02+.98*pow(1.-max(0.,dot(-V,n)),5.); vec3 c=vec3(.0015,.006,.008)+vec3(.006,.03,.04)*(1.-uNight)+svRad(r,.62)*f*.8; float s=max(0.,dot(r,uMoonD)); c+=vec3(.75,.85,1.)*(pow(s,420.)*5.+pow(s,60.)*.28)*f*2.; c+=svStat(p)*.02; gl_FragColor=vec4(svFog(c,vW),1.); }` });
 
 SV.buildWorld = (tk0, tm, ss) => {
   // строим по обычной ширине: на развилках всё, что за краем дороги, само отодвигается вместе с ним
