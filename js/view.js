@@ -93,7 +93,7 @@ function map() { const x = $('map').getContext('2d'), e = target(); x.clearRect(
 const set = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 V.hud = force => {
   const t = now(); if (bT && t > bT) { $('ban').hidden = true; bT = 0; } if (t > tT) set($('toast'), ''); if (t > cT) set($('cnt'), ''); if (t > fT) $('fans').classList.remove('on'); if (S.phase !== 'race' || (t < hudAt && !force)) return; hudAt = t+.06; const me = S.me, g = S.g, rt = R.raceTime(); if (!me) return; const p = S.rank.indexOf(me)+1, e = target(), watch = e !== me;
-  set($('posN'), String(p||1)); set($('posA'), '/'+S.ents.length); set($('lapN'), `${clamp(me.lap+1, 1, g.lp)}/${g.lp}`); set($('tLap'), me.fin ? fmt(me.fin) : fmt(rt < 0 ? 0 : rt*1000-(me.lap0||0))); set($('tLapL'), me.fin ? 'Моё время' : 'Время круга'); set($('tBest'), me.best ? fmt(me.best) : '–');
+  set($('posN'), String(p||1)); set($('posA'), '/'+S.ents.length); set($('lapN'), g.ta ? String(Math.max(1, me.lap+1)) : `${clamp(me.lap+1, 1, g.lp)}/${g.lp}`); set($('tLap'), me.fin ? fmt(me.fin) : fmt(rt < 0 || (g.ta && me.lap < 0) ? 0 : rt*1000-(me.lap0||0))); if (dT && t > dT) { $('dl').hidden = true; dT = 0; } set($('tLapL'), me.fin ? 'Моё время' : 'Время круга'); set($('tBest'), me.best ? (g.ta ? SV.rec.fmt(me.best) : fmt(me.best)) : '–');
   // список по местам
   const ol = $('ord'); while (ol.children.length < S.rank.length) { const li = el('li'); li.append(el('b'), el('i'), el('span'), el('em')); ol.append(li); } while (ol.children.length > S.rank.length) ol.lastChild.remove();
   S.rank.forEach((r, i) => { const li = ol.children[i], c = li.children; set(c[0], String(i+1)); c[1].style.background = hex(r.col); set(c[2], r.name); set(c[3], r.wreck > 0 ? 'авария' : i === 0 ? (r.fin ? 'финиш' : '') : rt < 1 ? '' : '+'+sec(r.gap||0)); const k = (r === me ? 'me' : '')+(r.fin ? ' fin' : ''); if (li.className !== k) li.className = k; });
@@ -109,6 +109,8 @@ V.hud = force => {
   $('warn').hidden = !(me.wrong > .8 && !me.fin); const c = S.warn, iw = $('inc'); iw.hidden = !c; if (c) { if (S.incK !== c.k) { $('incI').innerHTML = SV.icon(c.k, W[c.k].col, 3.5); S.incK = c.k; } set($('incN'), Math.round(c.gap)+' м'); iw.style.setProperty('--p', clamp(c.gap/140, .18, 1)*.7+'s'); if (!S.wAt || t > S.wAt) { S.wAt = t+clamp(c.gap/170, .14, .9); SV.audio.sfx('warn'); } }
   map();
 };
-V.hudReset = () => { slotWas = '?'; $('feed').textContent = ''; $('fans').classList.remove('on'); fT = 0; hudAt = 0; lastS = 0; SV.gauge.reset(); $('ban').hidden = true; $('fl').hidden = true; S.wave = null; X.reset(); };
+// отрыв от рекорда на промежуточной отсечке
+let dT = 0; V.delta = d => { const e = $('dl'); e.textContent = SV.rec.diff(d); e.className = d < 0 ? 'up' : 'down'; e.hidden = false; dT = now()+2.2; };
+V.hudReset = () => { $('dl').hidden = true; dT = 0; slotWas = '?'; $('feed').textContent = ''; $('fans').classList.remove('on'); fT = 0; hudAt = 0; lastS = 0; SV.gauge.reset(); $('ban').hidden = true; $('fl').hidden = true; S.wave = null; X.reset(); };
 V.finish = () => { const p = R.isHost() ? (R.rankLocal(), S.rank.indexOf(S.me)+1) : S.ents.filter(e => e.fin && e.fin < S.me.fin).length+1; const m = X.METAL[p-1]; V.banner(p === 1 ? 'Победа' : 'Финиш', m ? `${p} место, ${m.name.toLowerCase()}` : p+' место', ['gold','silver','bronze'][p-1]||'cyan', 3.4); V.sfx('fin'); $('fl').hidden = true; S.specAt = now()+3.4; X.finishCam(S.me); };
 })();

@@ -11,14 +11,14 @@ const myInfo = () => ({ n: R.cleanName(opt.nick), c: opt.car, k: opt.col, rd: re
 function showroom() { R.clearEnts(); roster().slice(0, 8).forEach((p, i) => { const e = SV.makeEnt(p.id, i ? 'net' : 'me', p.n, p.c, p.k), row = Math.ceil(i/2); SV.place(e, S.tk, 24+(i ? 1+row*5.2 : 0), i ? (i%2 ? 1 : -1)*(3.2+row*.7) : 0, 0); e.show = true; V.addCar(e); S.ents.push(e); if (!i) S.me = e; }); }
 const atm = g => ({ tm: g ? g.tm|0 : opt.tm, ss: g ? g.ss|0 : opt.ss });
 function begin() { late = false; ready = 0; V.track(S.g.tr, atm(S.g)); SV.names.race(); R.setup(); S.phase = 'race'; V.cam.snap = true; V.cam.h = S.me ? S.me.h : 0; V.hudReset(); V.toast(S.tk.def.name, 2.2); SV.audio.mode(true); ui(); if (document.activeElement) document.activeElement.blur(); }
-function startRace(tr) { if (!isHost() || !S.g) return; const g = S.g; if (tr != null) g.tr = tr; g.r++; g.gr = R.lineup(g, roster()); Object.assign(g, { ff: 0, res: null, ph: 'race', st: R.clock()+6 }); S.r = g.r; begin(); }
+function startRace(tr) { if (!isHost() || !S.g) return; const g = S.g; if (tr != null) g.tr = tr; g.r++; g.gr = R.lineup(g, roster()); Object.assign(g, { ff: 0, res: null, ph: 'race', st: R.clock()+(g.ta ? 4.2 : 6) }); S.r = g.r; begin(); }
 function toLobby() { if (isHost()) { S.g.ph = 'lobby'; late = false; } ready = 0; S.phase = 'lobby'; SV.audio.mode(false); V.track(S.g.tr, atm(S.g)); showroom(); ui(); }
 
 /* ---------- сеть ---------- */
 let sendAt = 0;
-function netTick() { const n = S.net; if (!n || n.dead) return; const t = now(); if (t < sendAt) return; sendAt = t+.05; const race = S.phase === 'race'; n.set({ ...myInfo(), e: S.ring, s: race && S.me ? R.pack(S.me) : 0, r: S.r, g: undefined, b: undefined }); if (n.isHost && S.g) n.set({ g: { ...S.g, now: R.clock(), rk: race ? R.rankOut() : 0 }, b: race ? S.ents.filter(e => e.kind === 'bot').map(e => [e.id, R.pack(e)]) : 0 }); n.flush(); }
+function netTick() { const n = S.net; if (!n || n.dead) return; const t = now(); if (t < sendAt) return; sendAt = t+.05; const race = S.phase === 'race'; n.set({ ...myInfo(), k: race ? 0 : SV.rec.say(t), e: S.ring, s: race && S.me ? R.pack(S.me) : 0, r: S.r, g: undefined, b: undefined }); if (n.isHost && S.g) n.set({ g: { ...S.g, now: R.clock(), rk: race ? R.rankOut() : 0 }, b: race ? S.ents.filter(e => e.kind === 'bot').map(e => [e.id, R.pack(e)]) : 0 }); n.flush(); }
 function onPeer(id, p, fresh) {
-  const old = S.meta.get(id), m = R.info(p), diff = !old || old.n !== m.n || old.c !== m.c || old.k !== m.k; S.meta.set(id, m); const lead = !S.net.isHost && id === S.net.hostId;
+  const old = S.meta.get(id), m = R.info(p), diff = !old || old.n !== m.n || old.c !== m.c || old.k !== m.k; S.meta.set(id, m); SV.rec.hear(id, p.k); const lead = !S.net.isHost && id === S.net.hostId;
   if (lead && p.g && typeof p.g === 'object') hostSays(p.g); if (S.phase === 'race' && p.r === S.r && !R.byId(id)) R.revive(id); R.hear(id, p.e);
   if (S.phase === 'race') { const e = R.byId(id); if (e && e.kind === 'net' && p.r === S.r) R.unpack(e, p.s); if (lead && Array.isArray(p.b)) for (const b of p.b) { const q = Array.isArray(b) && R.byId(b[0]); if (q && q.kind === 'bot') R.unpack(q, b[1]); } }
   else if (S.phase === 'lobby') { if (diff) showroom(); if (diff || old.rd !== m.rd) ui(); } if (fresh) SV.audio.sfx('ui');
@@ -78,7 +78,7 @@ function buttons() { const h = isHost(); for (const i of ['bAgain','bNext','bLob
 
 /* ---------- экраны ---------- */
 function ui() {
-  const p = S.phase, L = p === 'lobby', menu = p === 'menu' || L || p === 'join'; $('menu').hidden = !menu; $('home').hidden = L; $('lobby').hidden = !L; $('hud').hidden = p !== 'race'; $('touch').hidden = !(p === 'race' && isTouch); document.body.classList.toggle('touch', isTouch); document.body.dataset.p = p; $('res').hidden = p !== 'res'; if (p !== 'res') { X.clear(); $('card').hidden = true; } $('pause').hidden = !S.pause; if (menu) garage();
+  const p = S.phase, L = p === 'lobby', menu = p === 'menu' || L || p === 'join'; $('menu').hidden = !menu; $('home').hidden = L; $('lobby').hidden = !L; $('hud').hidden = p !== 'race'; $('touch').hidden = !(p === 'race' && isTouch); document.body.classList.toggle('touch', isTouch); document.body.dataset.p = p; document.body.classList.toggle('ta', !!(S.g && S.g.ta)); if (p !== 'menu' && SV.rec.open) SV.rec.show(false); $('res').hidden = p !== 'res'; if (p !== 'res') { X.clear(); $('card').hidden = true; } $('pause').hidden = !S.pause; if (menu) garage();
   if (L) { const h = isHost(), r = roster(), g = S.g, hid = S.net ? S.net.hostId : S.id, rd = r.filter(q => q.rd).length; $('inv').hidden = !S.net; $('code').textContent = S.net ? S.net.code : ''; $('pc').textContent = S.net ? `Игроков: ${r.length} из 8, готовы: ${rd}` : 'Гонка против ботов'; const ul = $('plist'); ul.textContent = ''; const tot = g.pt||{};
     if (S.net) r.forEach(q => { const li = document.createElement('li'), i = document.createElement('i'), a = document.createElement('span'), b = document.createElement('em'); i.style.background = SV.COLORS[q.k][1]; a.textContent = q.n; const s = document.createElement('small'); s.textContent = [SV.CARS[q.c].name, q.id === hid ? 'ведущий' : '', q.me ? 'это ты' : '', tot[q.id] ? tot[q.id]+' очков' : ''].filter(Boolean).join(', '); a.append(s); b.textContent = q.rd ? 'Готов' : 'Ждём'; b.className = q.rd ? 'ok' : ''; li.append(i, a, b); ul.append(li); });
     const mb = SV.MAXCAR-r.length; $('sBt').textContent = ''; for (let i = 0; i <= Math.min(7, mb); i++) $('sBt').add(new Option(i ? i : 'без ботов', i)); if (h && g.bt > mb) g.bt = mb; $('sTr').value = g.tr; $('sTm').value = g.tm|0; $('sSs').value = g.ss|0; $('sLp').value = g.lp; $('sBt').value = Math.min(g.bt, mb); $('sSk').value = [.86,.95,1.04].reduce((a, b) => Math.abs(b-g.sk) < Math.abs(a-g.sk) ? b : a); $('trn').textContent = SV.TRACKS[g.tr].note; for (const i of ['sTr','sTm','sSs','sLp','sBt','sSk']) $(i).disabled = !h;
@@ -99,7 +99,9 @@ const join = code => guard($('bJoin'), 'Входим…', async () => { if (code
 $('bJoin').onclick = () => { SV.audio.init(); saveNick(); join(SV.cleanCode($('jc').value)); }; $('jc').onkeydown = e => { if (e.key === 'Enter') $('bJoin').click(); };
 $('bSolo').onclick = () => { SV.audio.init(); saveNick(); say(''); reset(); S.solo = true; S.g = R.freshG(S.tk.idx, opt.tm, opt.ss); toLobby(); };
 $('nick').value = opt.nick; $('nick').oninput = saveNick;
-$('bLeave').onclick = $('bQuit').onclick = $('pOut').onclick = () => toMenu(''); $('bGo').onclick = () => { SV.audio.init(); if (!S.net) return startRace(); ready = ready ? 0 : 1; SV.audio.sfx('ui'); ui(); }; $('bForce').onclick = () => startRace();
+// заезд на время: один на трассе, условия для всех одни
+SV.rec.init({ opt, nick(v) { $('nick').value = v; saveNick(); }, car(i) { opt.car = i; store.set('car', i); SV.audio.init(); SV.audio.rev(i); showroom(); ui(); }, start(tr) { SV.audio.init(); say(''); reset(); S.solo = true; S.g = SV.ta.fresh(tr); startRace(); } });
+$('bLeave').onclick = $('bQuit').onclick = () => toMenu(''); $('pOut').onclick = () => { const ta = S.g && S.g.ta, tr = S.tk.idx; toMenu(''); if (ta) SV.rec.show(true, tr); }; $('bGo').onclick = () => { SV.audio.init(); if (!S.net) return startRace(); ready = ready ? 0 : 1; SV.audio.sfx('ui'); ui(); }; $('bForce').onclick = () => startRace();
 $('bAgain').onclick = () => startRace(); $('bNext').onclick = () => startRace((S.g.tr+1)%SV.TRACKS.length); $('bLob').onclick = toLobby; $('bEnd').onclick = () => { S.endNow = true; };
 $('bCopy').onclick = async () => { const u = location.href.replace(/#.*$/, '')+'#'+S.net.code; try { if (isTouch && navigator.share) await navigator.share({ title: 'Семь ветров', text: 'Заходи в гонку, код '+S.net.code, url: u }); else { await navigator.clipboard.writeText(u); $('bCopy').textContent = 'Ссылка скопирована'; } } catch (e) { if (e.name !== 'AbortError') window.prompt('Скопируйте ссылку', u); } setTimeout(() => { $('bCopy').textContent = 'Поделиться ссылкой'; }, 2200); };
 $('cPrev').onclick = () => pickCar(-1); $('cNext').onclick = () => pickCar(1); $('cols').onclick = e => { const b = e.target.closest('button'); if (b) { opt.col = +b.dataset.i; store.set('col', opt.col); showroom(); ui(); } };
@@ -110,7 +112,7 @@ $('leg').innerHTML = SV.WINDS.map((w, i) => `<div><span class="ic" style="--c:${
 $('sGf').value = String(store.get('q', -1)); $('sGf').onchange = e => { store.set('q', +e.target.value); say('Графика изменится после обновления страницы.'); };
 $('pGo').onclick = () => setPause(false); $('pSnd').onclick = mute; function mute() { const v = SV.audio.toggle(); store.set('snd', v); $('pSnd').textContent = v ? 'Выключить звук' : 'Включить звук'; }
 $('wPrev').onclick = () => V.spec(-1); $('wNext').onclick = () => V.spec(1);
-function setPause(v) { if (v && !S.pause) S.pAt = now(); if (!v && S.pause && S.solo) { const d = now()-S.pAt; S.g.st += d; if (S.g.ff) S.g.ff += d; } S.pause = v; $('pN').textContent = S.solo ? 'Гонка стоит, никто не уедет.' : 'Гонка по сети продолжается без тебя.'; $('pause').hidden = !v; }
+function setPause(v) { if (v && !S.pause) S.pAt = now(); if (!v && S.pause && S.solo) { const d = now()-S.pAt; S.g.st += d; if (S.g.ff) S.g.ff += d; } S.pause = v; $('pN').textContent = S.g && S.g.ta ? 'Время стоит. Начать круг заново можно клавишей R.' : S.solo ? 'Гонка стоит, никто не уедет.' : 'Гонка по сети продолжается без тебя.'; $('pause').hidden = !v; }
 if (!opt.snd) { SV.audio.toggle(); $('pSnd').textContent = 'Включить звук'; }
 
 // весь экран: кнопка в меню и клавиша F
@@ -127,7 +129,7 @@ function logic(raw) {
   else if (S.phase === 'res') { if (X.pod) stage(); else R.idle(Math.min(.1, raw)); } else if (S.phase === 'lobby' && S.net && isHost() && S.g.ph === 'lobby') { const r = roster(); if (r.every(p => p.rd)) startRace(); }
   for (const k in tap) delete tap[k]; netTick();
 }
-function frame() { requestAnimationFrame(frame); const t = now(), raw = t-last; last = t; if (raw <= 0) return; logic(raw); V.draw(Math.min(.1, raw)); V.hud(); if (S.phase === 'race') V.adapt(raw); }
+function frame() { requestAnimationFrame(frame); const t = now(), raw = t-last; last = t; if (raw <= 0) return; logic(raw); const w = SV.ta.lead(); V.draw(Math.min(.1, raw)); SV.ta.back(w); V.hud(); if (S.phase === 'race') V.adapt(raw); }
 // вкладка свёрнута: гонка не должна замирать у остальных, тикаем из воркера
 try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'], { type: 'text/javascript' }))); w.onmessage = () => { if (!document.hidden || !S.net) return; const t = now(), raw = t-last; last = t; if (raw > 0) logic(raw); }; } catch (e) { /* без воркера просто замрём */ }
 addEventListener('pagehide', () => { if (S.net) S.net.leave(); });

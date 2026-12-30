@@ -96,7 +96,7 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
 #tl,#ord,#map,#br,#win,#wnw,#feed,#tags{transition:opacity .35s}body[data-film="1"] :is(#tl,#ord,#map,#br,#win,#wnw,#feed,#tags,#touch,#top){opacity:0}
 #lapN.last{color:#ff9dbd;text-shadow:0 0 12px #ff2d7a}
 #fl{width:250px;background:var(--pan);border-radius:3px;padding:7px 13px 9px;border:1px solid #ff2d7a8c}#fl div{display:flex;justify-content:space-between;align-items:baseline;color:#ffc4d7;font-weight:500}#fl b{font:500 24px/1 var(--num);color:#fff}#fl i{display:block;height:2px;background:#ffffff26;margin-top:5px}#fl u{display:block;height:100%;background:#ff2d7a;transform-origin:0 50%}#fl.near{border-color:#19d3ff;box-shadow:0 0 22px -4px #19d3ff}#fl.near u{background:#19d3ff}#fl.near div{color:#c4f3ff}
-#ban{--g:#ff2d7a;--l:#ffe3ec;position:fixed;left:0;right:0;top:25%;text-align:center;pointer-events:none;padding:0 4vw}#ban b{display:block;font:500 clamp(30px,7.2vw,104px)/1.08 "Unbounded",sans-serif;color:var(--l);text-shadow:0 0 6px var(--g),0 0 20px var(--g),0 0 54px var(--g),0 2px 3px #000a}#ban span{display:block;margin-top:10px;font-size:clamp(16px,2vw,24px);text-shadow:0 1px 6px #000}#ban.cyan{--g:#12b4e6;--l:#e2f9ff}
+:where(#ban){--g:#ff2d7a;--l:#ffe3ec}#ban{position:fixed;left:0;right:0;top:25%;text-align:center;pointer-events:none;padding:0 4vw}#ban b{display:block;font:500 clamp(30px,7.2vw,104px)/1.08 "Unbounded",sans-serif;color:var(--l);text-shadow:0 0 6px var(--g),0 0 20px var(--g),0 0 54px var(--g),0 2px 3px #000a}#ban span{display:block;margin-top:10px;font-size:clamp(16px,2vw,24px);text-shadow:0 1px 6px #000}#ban.cyan{--g:#12b4e6;--l:#e2f9ff}
 .gold{--g:#ffb01f;--l:#fff0c4;--a:#ffe9a6;--z:#b9790f}.silver{--g:#8fb4d8;--l:#f4f9ff;--a:#f7fbff;--z:#7d8b9a}.bronze{--g:#e0703a;--l:#ffe0cb;--a:#ffcfa6;--z:#8d4a20}
 #card{position:fixed;left:calc(5vw + var(--sl));bottom:calc(13vh + var(--sb));display:flex;gap:22px;align-items:center;pointer-events:none;text-shadow:0 2px 12px #000c}#card i,.md{display:grid;place-items:center;border-radius:50%;font-style:normal;color:#231503;text-shadow:none;background:radial-gradient(circle at 34% 26%,#fff 0,var(--a) 24%,var(--g) 58%,var(--z) 100%)}#card i{width:clamp(74px,11vw,124px);aspect-ratio:1;font:500 clamp(48px,7.4vw,86px)/1 var(--num);box-shadow:0 0 50px -6px var(--g),inset 0 0 0 4px #ffffff40,inset 0 0 0 9px #00000018}#card b{display:block;font:500 clamp(30px,5.4vw,70px)/1.05 "Unbounded",sans-serif;color:var(--l);text-shadow:0 0 26px var(--g)}#card strong{display:block;font-weight:500;font-size:clamp(20px,2.6vw,32px);line-height:1.25}#card span{color:var(--dim);white-space:pre;font-size:16px}
 .md{width:32px;height:32px;margin-left:auto;font:500 21px/1 var(--num);box-shadow:0 0 16px -3px var(--g)}#res tr.gold td{background:#ffb01f24}#res tr.silver td{background:#a9c4de1c}#res tr.bronze td{background:#e0703a1f}#res tr:is(.gold,.silver,.bronze) .nm{font-weight:600;color:var(--l)}#res tr.me td{box-shadow:inset 0 1px #ffffff3d,inset 0 -1px #ffffff3d}#res .tot small{font:12px/1.1 "Golos Text",sans-serif;color:var(--amb)}
@@ -104,8 +104,18 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
 @media(orientation:portrait) and (max-width:860px){#res.pod{display:block;padding-top:calc(40vh + var(--st))}#res.pod>div{width:100%;padding:14px 8px}#res.pod h2{font-size:36px}#res.pod td,#res.pod th{padding:5px 4px}}
 @media(max-height:520px){#res.pod h2{font-size:30px}#res.pod>div{width:57vw;padding:10px 8px}#res.pod td{font-size:12.5px;padding:3px 4px}.md{width:24px;height:24px;font-size:17px}}
 @media(max-width:860px){.md{width:25px;height:25px;font-size:17px}#card{gap:14px}}
+/* рекорды и заезд на время */
+#rec{position:fixed;inset:0;overflow-y:auto;display:grid;place-items:center;padding:16px;background:#04060999}#rec>div{width:min(1080px,100%);background:var(--pan2);border:1px solid var(--line);border-radius:5px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:22px 26px 20px}
+#rec h2{font:300 52px/.95 var(--num)}.rh{display:grid;grid-template-columns:1fr 190px;gap:26px;align-items:end}.rh .sub{max-width:62ch;margin-top:6px;font-size:14px}.rg{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:26px;margin:16px 0}
+#kT{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}#kT li{border-bottom:1px solid var(--line)}#kT button{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:47px;padding:4px 10px;text-align:left}#kT button:hover{background:#ffffff12}#kT button[aria-pressed=true]{background:#ffb14a24;box-shadow:inset 2px 0 var(--amb)}#kT .w{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;line-height:1.2}#kT small{display:block;font-weight:400}#kT .n{color:var(--dim)}#kT button[aria-pressed=true] .n{color:var(--tx)}#kT em{font:500 23px/1 var(--num);color:var(--amb);font-variant-numeric:tabular-nums}#kT .no .w{font-weight:400;color:var(--dim)}#kT .no em{color:var(--dim)}
+.rd{display:flex;flex-direction:column}.rd h3{font:300 36px/1 var(--num)}.rd table{border-collapse:collapse;width:100%;margin-top:10px;font-variant-numeric:tabular-nums;font-size:14px}.rd th{font-weight:400;font-size:12.5px;color:var(--dim);text-align:left;padding:3px 8px}.rd td{border-top:1px solid var(--line);padding:3px 8px;height:29px}.rd :is(th,td):last-child{text-align:right}.rd .tm{font:500 20px/1 var(--num)}.rd .dt{color:var(--dim);white-space:nowrap}.rd .nm{font-weight:500}.rd .pl{width:36px;text-align:center;color:var(--dim)}.rd .md{width:23px;height:23px;font-size:16px;margin:0 auto}.rd tr.me td{background:#ffffff1f}#kE{margin-top:14px}
+.rs{margin-top:auto;padding-top:16px;display:grid;gap:10px}#kMe{color:var(--red);font-size:14px}.rf{display:flex;gap:18px;align-items:center}.rf p{font-size:14px}
+.tx,#tr,#dl{display:none}.ta .tx{display:block}.ta #kh .tx{display:flex}.ta :is(#pos,#ord,#win,#wnw,#kh .bx){display:none}.ta #lapw{width:100%}.ta #lapw>div{text-align:right}
+.ta #tr{position:absolute;left:20px;top:140px;display:block;list-style:none;margin:0;padding:4px 0;width:300px;font-size:14px;background:var(--pan);border-radius:0 0 3px 3px}#tr li{display:grid;grid-template-columns:16px 1fr auto;gap:10px;align-items:center;height:25px;padding:0 14px 0 10px}#tr b{font:500 16px/1 var(--num);text-align:right;color:var(--dim)}#tr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tr em{font:500 17px/1 var(--num)}#tr .me{background:#ffffff26}#tr li.no{display:block;line-height:25px;color:var(--dim)}
+.ta #dl{display:block;font:500 46px/1 var(--num);padding:5px 18px 6px;border-radius:3px;background:var(--pan)}#dl.up{color:var(--ok)}#dl.down{color:var(--red)}
+@media(max-width:860px){.rg,.rh{grid-template-columns:1fr;gap:14px}#rec>div{padding:16px 14px}#rec{display:block}}
 /* большие мониторы: приборы растут вместе с экраном */
-@media(min-width:1800px) and (min-height:900px){#hud,#card,#res>div,#ban{zoom:1.18}}@media(min-width:2400px) and (min-height:1200px){#hud,#card,#res>div,#ban{zoom:1.45}}@media(min-width:3400px) and (min-height:1700px){#hud,#card,#res>div,#ban{zoom:2}}
+@media(min-width:1800px) and (min-height:900px){#hud,#card,#res>div,#rec>div,#ban{zoom:1.18}}@media(min-width:2400px) and (min-height:1200px){#hud,#card,#res>div,#rec>div,#ban{zoom:1.45}}@media(min-width:3400px) and (min-height:1700px){#hud,#card,#res>div,#rec>div,#ban{zoom:2}}
 :fullscreen #bFull{display:none}
 @media(prefers-reduced-motion:no-preference){#ban.lit b{animation:neon .75s linear both}#ban.lit span{animation:up .5s .35s ease-out both}@keyframes neon{0%{opacity:0;transform:scale(1.28);letter-spacing:.14em}22%{opacity:1;transform:none;letter-spacing:0}30%{opacity:.25}38%{opacity:1}46%{opacity:.4}54%,100%{opacity:1}}@keyframes up{from{opacity:0;transform:translateY(14px)}}
 #card:not([hidden]) i{animation:coin .7s cubic-bezier(.2,.9,.3,1.2) both}@keyframes coin{from{opacity:0;transform:rotateY(260deg) scale(.4)}}#card b{animation:up .4s .12s ease-out both}#card strong{animation:up .4s .24s ease-out both}#card span{animation:up .4s .34s ease-out both}
@@ -126,7 +136,8 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
       <label>Твоё имя<input id="nick" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Гонщик"></label>
       <div class="stack"><button class="b hot" id="bHost">Создать комнату</button>
       <div class="join"><label>Код комнаты<input id="jc" type="text" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="k7m2p"></label><button class="b" id="bJoin">Войти</button></div>
-      <button class="b" id="bSolo">Гонка против ботов</button></div>
+      <button class="b" id="bSolo">Гонка против ботов</button>
+      <button class="b" id="bTA">Заезд на время и рекорды</button></div>
     </div>
     <div id="lobby" class="stack" style="gap:16px" hidden>
       <div id="inv" class="stack"><div><small>Код комнаты</small><div id="code"></div></div><button class="b" id="bCopy">Поделиться ссылкой</button></div>
@@ -153,13 +164,14 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
 <div id="bars"></div>
 <div id="hud" hidden>
   <div id="tl"><div id="pos"><b id="posN" style="font-weight:inherit">1</b><span id="posA">/8</span></div>
-    <div id="lapw"><span>Круг</span><div id="lapN">1/3</div><span id="tLapL">Время круга</span><div id="tLap">0:00,00</div><span>Лучший круг</span><div id="tBest">–</div></div></div>
+    <div id="lapw"><span>Круг</span><div id="lapN">1/3</div><span id="tLapL">Время круга</span><div id="tLap">0:00,00</div><span>Лучший круг</span><div id="tBest">–</div><span class="tx">Рекорд трассы</span><div class="tx" id="tRec">–</div></div></div>
+  <ol id="tr"></ol>
   <ol id="ord"></ol>
   <canvas id="map" width="340" height="340"></canvas><div id="feed"></div>
   <div id="br"><canvas id="gz" aria-hidden="true"></canvas></div>
   <div id="wnw"><div id="wn" hidden><div id="wnN"></div><div id="wnH"></div></div></div><div id="win"><button class="slot"></button><button class="slot"></button><button class="slot"></button></div>
-  <div id="kh" hidden><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>ехать</span></div><div><kbd>Пробел</kbd><span>занос</span></div><div><kbd>←</kbd><kbd>→</kbd><span>выбрать бонус</span></div><div><kbd>↑</kbd><span>вперёд</span></div><div><kbd>↓</kbd><span>назад</span></div></div><div id="toast"></div><div id="fans"></div><div id="cnt"></div><div id="warn" hidden>Не в ту сторону</div><div id="inc" hidden><i id="incI"></i><span id="incN"></span></div>
-  <div id="top"><div id="fl" hidden><div><span>Последний круг</span><b id="flN"></b></div><i><u id="flB"></u></i></div><div id="tail" hidden>До конца гонки<b id="tailN">30</b></div></div>
+  <div id="kh" hidden><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>ехать</span></div><div><kbd>Пробел</kbd><span>занос</span></div><div class="bx"><kbd>←</kbd><kbd>→</kbd><span>выбрать бонус</span></div><div class="bx"><kbd>↑</kbd><span>вперёд</span></div><div class="bx"><kbd>↓</kbd><span>назад</span></div><div class="tx"><kbd>R</kbd><span>круг заново</span></div><div class="tx"><kbd>Esc</kbd><span>закончить</span></div></div><div id="toast"></div><div id="fans"></div><div id="cnt"></div><div id="warn" hidden>Не в ту сторону</div><div id="inc" hidden><i id="incI"></i><span id="incN"></span></div>
+  <div id="top"><div id="dl" hidden></div><div id="fl" hidden><div><span>Последний круг</span><b id="flN"></b></div><i><u id="flB"></u></i></div><div id="tail" hidden>До конца гонки<b id="tailN">30</b></div></div>
   <div id="watch" hidden><button class="ar" id="wPrev" aria-label="Предыдущий гонщик"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><span>Смотришь за: <b id="watchN"></b></span><button class="ar" id="wNext" aria-label="Следующий гонщик"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
   <button class="b" id="bEnd" hidden>Завершить гонку</button>
 </div>
@@ -168,6 +180,12 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
 <div id="ban" hidden><b></b><span></span></div>
 <div id="card" hidden><i id="cdP"></i><div><b id="cdM"></b><strong id="cdN"></strong><span id="cdT"></span></div></div>
 <section id="res" hidden><div><h2 id="rT"></h2><p id="rS" class="sub"></p><table><thead><tr><th></th><th>Гонщик</th><th>Время</th><th>Лучший круг</th><th>Подбито</th><th>Очки</th><th>Всего</th></tr></thead><tbody id="rB"></tbody></table><div class="row"><button class="b hot" id="bAgain">Реванш</button><button class="b" id="bNext">Следующая трасса</button><button class="b" id="bLob">В лобби</button><p id="rW" hidden>Следующий заезд выбирает ведущий.</p><button class="b" id="bQuit">Выйти</button></div></div></section>
+<section id="rec" hidden><div>
+  <div class="rh"><div><h2>Рекорды трасс</h2><p class="sub">Заезд на время: ты один на трассе, без ботов и бонусов, летняя ночь. Условия у всех одни, в зачёт идёт каждый полный круг.</p></div><label>Показать<select id="kF"><option value="-1">все машины</option></select></label></div>
+  <div class="rg"><ol id="kT"></ol>
+    <div class="rd"><h3 id="kN"></h3><small id="kI"></small><table id="kH"><thead><tr><th></th><th>Гонщик</th><th>Машина</th><th>Когда</th><th>Круг</th></tr></thead><tbody id="kB"></tbody></table><p id="kE" class="sub"></p>
+      <div class="rs"><div class="two"><label>Имя в таблице<input id="kM" type="text" maxlength="14" autocomplete="off" spellcheck="false"></label><label>Твоя машина<select id="kC"></select></label></div><p id="kMe" role="alert" hidden>Впиши имя: под ним рекорд увидят остальные.</p><button class="b hot" id="kGo"></button></div></div></div>
+  <div class="rf"><button class="b" id="kX">Назад в меню</button><p id="kS" class="sub" role="status"></p></div></div></section>
 <div id="pause" hidden><div><h2>Пауза</h2><p id="pN" class="sub"></p><button class="b hot" id="pGo">Ехать дальше</button><button class="b" id="pSnd">Выключить звук</button><button class="b" id="pOut">Выйти в меню</button></div></div>
 <div id="boot"><b>Семь ветров</b><div><i id="bootB"></i></div><span id="bootS">Загружаем ночной город</span></div>
 
@@ -187,6 +205,7 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
 <script src="js/show.js"></script>
 <script src="js/names.js"></script>
 <script src="js/gauge.js"></script>
+<script src="js/records.js"></script>
 <script src="js/view.js"></script>
 <script src="js/game.js"></script>
 </body>
