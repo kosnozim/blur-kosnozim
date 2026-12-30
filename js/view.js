@@ -17,7 +17,8 @@ V.size = () => { const w = canvas.clientWidth||innerWidth, h = canvas.clientHeig
 addEventListener('resize', () => V.size()); addEventListener('orientationchange', () => setTimeout(V.size, 250)); if (window.visualViewport) visualViewport.addEventListener('resize', () => V.size());
 // слабая видеокарта: понемногу снижаем разрешение
 let slow = 0, frames = 0, ease = 0; V.adapt = raw => { if (raw > .5) return; frames++; if (raw > .0235) slow++; if (frames >= 80) { if (slow > 50) { ease++; if (!G.ease(ease) && pr > .6) pr = Math.max(.6, pr*.86); V.size(); } frames = slow = 0; } };
-V.track = i => { if (S.tk && S.tk.idx === i) return; if (S.w) { G.scene.remove(S.w.group); S.w.dispose(); } S.tk = new SV.Track(SV.TRACKS[i]); S.tk.idx = i; for (const k of S.tk.kites) k.kind = SV.kiteKind(k, i); S.w = SV.buildWorld(S.tk); G.scene.add(S.w.group); mapBase(); };
+V.track = (i, a) => { a = a || { tm: 0, ss: 0 }; const key = i+'|'+a.tm+'|'+a.ss; if (S.tk && S.tk.idx === i && V.atmKey === key) return; V.atmKey = key; if (S.w) { G.scene.remove(S.w.group); S.w.dispose(); } if (!S.tk || S.tk.idx !== i) { S.tk = new SV.Track(SV.TRACKS[i]); S.tk.idx = i; for (const k of S.tk.kites) k.kind = SV.kiteKind(k, i); }
+  S.w = SV.buildWorld(S.tk, SV.TIMES[a.tm][0], SV.SEASONS[a.ss][0]); G.scene.add(S.w.group); if (fx) fx.weather(S.w.look); mapBase(); };
 
 /* ---------- машины и подписи ---------- */
 V.addCar = e => { e.mesh = SV.makeCar(e.car, hex(e.col)); G.scene.add(e.mesh); if (e.kind === 'me' || e.show) return; const d = e.tag = el('div', 'tag'); d.append(el('b'), el('span', '', e.name), el('i')); d.lastChild.append(el('u')); d.style.setProperty('--c', hex(e.col)); d.style.opacity = 0; $('tags').append(d); };
@@ -46,7 +47,7 @@ function camera(dt) {
 }
 V.draw = dt => {
   const t = now(), e = camera(dt), race = S.phase === 'race', near = S.ents.map(c => [Math.hypot(c.x-cam.position.x, c.z-cam.position.z), c]).sort((a, b) => a[0]-b[0]);
-  near.forEach(([d, c], i) => { if (!c.mesh) return; if (c.show) c.vx = c.vz = 0; SV.poseCar(c.mesh, c, dt, t); SV.carLod(c.mesh, i < G.Q.lod && d < 34 ? 0 : 1); c.mesh.visible = (d > 3.1 || c === e) && (!(c.ghost || c.inv > t) || c.kind === 'me' || Math.sin(t*26) > -.55); fx.car(c, dt, S.tk.W, race || S.phase === 'res'); fx.bubble(c.id, c.calm > 0, c.x, c.y, c.z, t); });
+  near.forEach(([d, c], i) => { if (!c.mesh) return; if (c.show) c.vx = c.vz = 0; SV.poseCar(c.mesh, c, dt, t); SV.carLod(c.mesh, i < G.Q.lod && d < 34 ? 0 : 1); if (c.mesh.userData.beam) c.mesh.userData.beam.visible = d < 95 && G.u.uNight.value > .3 && !(c.wreck > 0); c.mesh.visible = (d > 3.1 || c === e) && (!(c.ghost || c.inv > t) || c.kind === 'me' || Math.sin(t*26) > -.55); fx.car(c, dt, S.tk.W, race || S.phase === 'res'); fx.bubble(c.id, c.calm > 0, c.x, c.y, c.z, t); });
   // витрина: мягкий ключевой свет со стороны камеры и холодный контровой
   if (!race && e) { const kx = cam.position.x-e.x, kz = cam.position.z-e.z, L = Math.hypot(kx, kz)||1, px = kx/L, pz = kz/L; G.dyn.add(3, e.x+px*3.4-pz*2.6, e.z+pz*3.4+px*2.6, 7.5, 7.5, KEY, 2.3, 0); G.dyn.add(3, e.x+px*2.6+pz*3.6, e.z+pz*2.6-px*3.6, 6, 6, RIM, 1.5, 0); }
   const sp = e ? Math.hypot(e.vx, e.vz) : 0, live = race && e && !e.fin; fx.update(t, dt, cam, camS.h, live ? clamp((sp-48)/40, 0, .5)+(e.tail > 0 ? .5 : 0) : 0); const foc = e && e.mesh ? e.mesh.position : cam.position; S.w.road.cars(S.ents); S.w.update(t, dt, cam, foc); tags(dt);
@@ -65,7 +66,9 @@ V.feed = (a, b, w, big) => { const lf = lastF; if (!big && a && lf && lf.a === a
   if (a) d.append(who(a, a.name), big ? ' разбивает ' : ' подбивает ', who(b, SV.acc(b.name))); else d.append(who(b, b.name), W[w] ? ' попадает на свою мину' : ' разбивается'); lastF = !big && a ? { a, w, d, t: now(), n: 1 } : null; if (me(a) || me(b)) d.classList.add('me'); f.append(d); while (f.children.length > 5) f.firstChild.remove(); setTimeout(() => d.remove(), 5000); };
 V.fans = (n, why) => { const e = $('fans'); fS = now() < fT && n ? fS+n : n; fT = now()+1.6; e.textContent = n ? `+${fS} ${why.toLowerCase()}` : why; e.classList.add('on'); };
 V.shake = v => { camS.shake = Math.max(camS.shake, v); }; V.near = e => Math.hypot(e.x-cam.position.x, e.z-cam.position.z) < 130; V.sfx = n => SV.audio.sfx(n);
-V.hit = (e, w) => { fx.pop(e.x, e.y, e.z, W[w].col, w === 1 ? .5 : 1); fx.sparks(e.x, e.y, e.z, w === 1 ? 10 : 24, 11, e.vx*.6, e.vz*.6); };
+// попадание: у каждого ветра свой след
+V.hit = (e, w) => { const c = W[w].col; fx.pop(e.x, e.y, e.z, c, w === 1 ? .4 : .8); fx.sparks(e.x, e.y, e.z, w === 1 ? 8 : 18, 11, e.vx*.6, e.vz*.6);
+  if (w === 0) fx.swirl(e.x, e.y, e.z, c); else if (w === 1) fx.shards(e.x, e.y, e.z, c, e.vx, e.vz); else if (w === 2) fx.dust(e.x, e.y, e.z, 6); else if (w === 3) fx.bolt(e.x, e.y, e.z, c); else if (w === 4) fx.explode(e.x, e.y, e.z, c, 1.1); };
 
 /* ---------- карта ---------- */
 let mapB = null, mp = null;

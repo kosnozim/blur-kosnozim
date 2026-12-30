@@ -28,6 +28,8 @@ const u = G.u = {
   uAmbU: { value: v3(.02,.03,.05) }, uAmbH: { value: v3(.03,.03,.04) }, uAmbD: { value: v3(.01,.01,.012) },
   uFog: { value: v4(.0012,.02,0,.05) }, uFogC: { value: v3(.02,.03,.05) }, uMoonD: { value: v3(0,1,0) },
   uMirT: { value: black }, uRes: { value: new T.Vector2(1,1) }, uMirL: { value: 6 },
+  // время суток и года: 1 — ночь, огни горят в полную силу; снег 0..1; цвет листвы для двух сортов деревьев
+  uNight: { value: 1 }, uSnow: { value: 0 }, uLeafA: { value: v3(1.5,1.6,1.4) }, uLeafB: { value: v3(2.2,1.9,1.3) },
 };
 
 /* ---------- общие куски шейдеров ---------- */
@@ -37,7 +39,7 @@ float svHt(vec2 p){ return texture2D(uHt,(p-uGlowB.xy)*uGlowB.zw).r+uHt0; }
 vec4 svPlace(vec4 w){ vW=w.xyz; vH=svHt(w.xz); if(uPass>.5&&uPass<1.5) w.y=2.*vH-w.y; return viewMatrix*w; }
 `;
 G.FH = `
-uniform float uT,uPass,uCubeL; uniform sampler2D uGlow,uDyn; uniform vec4 uGlowB,uDynB,uFog; uniform vec3 uFogC,uAmbU,uAmbH,uAmbD,uMoonD; uniform samplerCube uCube; varying vec3 vW; varying float vH;
+uniform float uT,uPass,uCubeL,uNight,uSnow; uniform vec3 uLeafA,uLeafB; uniform sampler2D uGlow,uDyn; uniform vec4 uGlowB,uDynB,uFog; uniform vec3 uFogC,uAmbU,uAmbH,uAmbD,uMoonD; uniform samplerCube uCube; varying vec3 vW; varying float vH;
 float svH1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float svN(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(svH1(i),svH1(i+vec2(1,0)),f.x),mix(svH1(i+vec2(0,1)),svH1(i+vec2(1,1)),f.x),f.y); }
 vec3 svStat(vec2 p){ return texture2D(uGlow,(p-uGlowB.xy)*uGlowB.zw).rgb; }
@@ -160,6 +162,8 @@ G.setTrack = o => {
   const s = new Spots(Math.max(1, o.spots.length)); for (const q of o.spots) s.add(...q); s.draw(G.glowRT, u.uGlowB.value); s.g.dispose(); s.m.material.dispose(); u.uGlow.value = G.glowRT.texture;
   const L = o.look; u.uAmbU.value.set(...L.ambU); u.uAmbH.value.set(...L.ambH); u.uAmbD.value.set(...L.ambD); u.uFogC.value.set(...L.fogC); u.uFog.value.set(L.fog[0], L.fog[1], 0, L.fog[2]);
   u.uMoonD.value.set(...L.moonD).normalize(); const dir = u.uMoonD.value.clone().negate(), col = new T.Color(L.moonC); if (G.csm) { G.csm.lightDirection.copy(dir); G.csm.lights.forEach(l => { l.color.copy(col); l.intensity = L.moonI; }); } else { G.moon.color.copy(col); G.moon.intensity = L.moonI; G.moon.position.copy(u.uMoonD.value).multiplyScalar(300); }
+  u.uNight.value = L.night == null ? 1 : L.night; u.uSnow.value = L.snow||0; if (L.leafA) u.uLeafA.value.set(...L.leafA); if (L.leafB) u.uLeafB.value.set(...L.leafB);
+  if (G.bloom && G.bloom.luminanceMaterial) G.bloom.luminanceMaterial.threshold = L.bloom || .85;
   G.r.toneMappingExposure = L.exp; G.fresh = 2;
 };
 let fr = 0; const box = v4(0,0,1,1), wp = v3(0,0,0);

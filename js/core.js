@@ -75,8 +75,37 @@ SV.TRACKS = [
     kites: [.08,.2,.33,.47,.6,.74,.88], pads: [[.12,0],[.4,5],[.55,-5],[.93,0]], crests: [[.055,2.6,54],[.375,2.8,52],[.965,2.2,50]] },
   { key: 'pass', name: 'Перевал', note: 'Узкий серпантин в сумерках. Здесь решают тормоза и занос.', W: 10.5, laps: 3,
     pts: [[0,-90,2],[0,20,3],[-22,132,9],[-106,192,17],[-206,166,25],[-252,82,31],[-214,-10,35],[-262,-92,39],[-356,-128,40],[-398,-218,34],[-338,-306,25],[-228,-298,17],[-168,-218,13],[-88,-234,8],[-24,-190,4]],
+
     kites: [.08,.21,.34,.47,.61,.75,.89], pads: [[.05,0],[.45,0],[.7,4]], crests: [[.985,1.8,50]] },
+  { key: 'river', kind: 'salt', name: 'Затон', note: 'Ночной город у реки: мост над каналом, развилка и трамплин у набережной.', W: 12, laps: 3,
+    pts: [[0,-120,0],[0,0,0],[0,120,1],[-30,220,2],[-120,270,3],[-230,250,4],[-300,170,4],[-290,60,3],[-220,-10,2],[-200,-110,2],[-250,-200,3],[-210,-290,3],[-110,-320,2],[-30,-270,1]],
+    kites: [.08,.2,.34,.46,.6,.74,.88], pads: [[.12,0],[.5,5],[.79,0]], crests: [[.95,2.2,50]] },
+  { key: 'taiga', kind: 'pass', name: 'Тайга', note: 'Лесная дорога через овраги: мост над ущельем, гребни и прыжки.', W: 11, laps: 3,
+    pts: [[0,-100,3],[0,20,4],[16,140,9],[90,210,15],[200,210,20],[260,140,24],[240,40,22],[290,-30,20],[390,-20,17],[470,-80,14],[440,-190,12],[340,-210,15],[250,-270,18],[150,-310,14],[60,-260,8],[10,-180,5]],
+    kites: [.06,.19,.31,.44,.58,.69,.87], pads: [[.1,0],[.52,-5],[.8,0]], crests: [[.17,2.6,52],[.66,2.4,50],[.93,2.8,56]] },
+  { key: 'cliff', kind: 'light', name: 'Утёс', note: 'Скалы над морем: мост через бухту, развилка у причала и прыжок с обрыва.', W: 11, laps: 3,
+    pts: [[0,-110,6],[0,0,6],[-10,120,10],[40,220,16],[150,260,20],[250,220,18],[300,130,12],[380,90,8],[460,20,6],[470,-90,8],[400,-170,12],[300,-150,16],[220,-230,14],[120,-290,10],[30,-230,7]],
+    kites: [.07,.21,.34,.48,.61,.74,.88], pads: [[.12,0],[.42,-5],[.82,4]], crests: [[.03,2.2,50],[.72,2.6,52]] },
 ];
+/* Особые места трасс, доли круга:
+   ramps  — трамплин [доля, смещение поперёк, ширина, длина, высота]
+   splits — развилка: посреди дороги остров, по сторонам два пути [начало, конец]
+   bridges — мост над оврагом, каналом или бухтой [начало, конец, глубина]
+   overs  — путепровод над дорогой [доля] */
+const FEAT = {
+  salt:  { ramps: [[.925,6,6,10,1.3],[.41,-7,6.5,10,1.2]], splits: [[.398,.45]], bridges: [[.52,.56,11]], overs: [.29,.66], pads: [[.415,7]] },
+  light: { ramps: [[.84,-5.5,6,10,1.3],[.57,-6.2,6,9,1.1]], splits: [[.562,.605]], bridges: [[.138,.176,15]], overs: [.52,.78], pads: [[.575,6.2]] },
+  pass:  { ramps: [[.9,5,5.5,9,1.2],[.64,-5.6,5.5,9,1]], splits: [[.633,.678]], bridges: [[.16,.205,18]], overs: [.385], pads: [[.645,5.6]] },
+  river: { ramps: [[.84,5.5,6,10,1.3],[.265,-6.5,6,10,1.2]], splits: [[.255,.322]], bridges: [[.17,.235,10]], overs: [.4,.72], pads: [[.27,6.5]] },
+  taiga: { ramps: [[.82,5.5,5.5,9,1.25],[.705,-6,5.5,9,1]], splits: [[.702,.743]], bridges: [[.08,.13,16]], overs: [.25,.53], pads: [[.712,6]] },
+  cliff: { ramps: [[.9,-5,6,10,1.3],[.17,-6,6,9,1.1]], splits: [[.16,.21]], bridges: [[.23,.27,18]], overs: [.5,.79], pads: [[.175,6]] },
+};
+for (const t of SV.TRACKS) { const f = FEAT[t.key] || {}; t.ramps = f.ramps || []; t.splits = f.splits || []; t.bridges = f.bridges || []; t.overs = f.overs || []; t.pads = [...t.pads, ...(f.pads || [])]; t.kind = t.kind || t.key; }
+SV.ISLE = 1.45;   // полуширина острова развилки, м
+SV.RESPAWN = 3;   // через сколько секунд бонус снова лежит на месте
+/* Время суток и время года: выбирает ведущий, на правила не влияют */
+SV.TIMES = [['night','Ночь'],['dawn','Рассвет'],['day','День'],['dusk','Закат']];
+SV.SEASONS = [['summer','Лето'],['autumn','Осень'],['winter','Зима'],['spring','Весна']];
 
 class Track {
   constructor(def) {
@@ -111,11 +140,23 @@ class Track {
       this.tx[i] = dx/l; this.tz[i] = dz/l; this.a[i] = Math.atan2(dx, dz);
     }
     for (let i = 0; i < N; i++) this.k[i] = angDiff(this.a[(i+2)%N] - this.a[(i+N-2)%N]) / (4*this.ds);
+    // острова развилок: полуширина по отсчётам, концы острые
+    this.isl = new Float32Array(N); this.splits = (def.splits || []).map(([a, b]) => ({ s0: a*this.L, s1: b*this.L }));
+    for (const q of this.splits) for (let i = 0; i < N; i++) { const s = i*this.ds; if (s < q.s0 || s > q.s1) continue; this.isl[i] = SV.ISLE*smooth(q.s0, q.s0+22, s)*smooth(q.s1, q.s1-22, s); }
+    this.ramps = (def.ramps || []).map(([f, d, w, len, h]) => ({ s0: f*this.L, d, w: w/2, len, h }));
     this.kites = [];
     def.kites.forEach((f, r) => [-.68,-.23,.23,.68].forEach((l, c) => { const s = f*this.L, d = l*this.W; this.kites.push({ s, d, r, c, off: 0, gen: 0, kind: 0, ...this.at(s, d) }); }));
     // одиночные места, где всегда лежит ускорение
     def.pads.forEach((p, i) => { const s = p[0]*this.L; this.kites.push({ s, d: p[1], r: 20+i, c: 0, fix: 5, off: 0, gen: 0, kind: 5, ...this.at(s, p[1]) }); });
+    // бонус не должен лежать на острове развилки
+    for (const k of this.kites) { const d = this.clearD(k.s, k.d, 1.7); if (d !== k.d) { k.d = d; Object.assign(k, this.at(k.s, d)); } }
   }
+  // полуширина острова развилки в точке s (0 — острова нет)
+  isle(s) { if (!this.splits.length) return 0; s = this.wrap(s); const f = s/this.ds, i = Math.floor(f) % this.N; return lerp(this.isl[i], this.isl[(i+1)%this.N], f-Math.floor(f)); }
+  // ближайшее к d место на дороге вне острова, с запасом m
+  clearD(s, d, m) { const h = this.isle(s); if (h <= 0) return d; const lim = h+(m == null ? 1.2 : m); return Math.abs(d) >= lim ? d : (d < 0 ? -lim : lim); }
+  // высота трамплина и его уклон вдоль дороги
+  ramp(s, d) { for (const r of this.ramps) { const q = this.gap(r.s0, s); if (q < 0 || q > r.len) continue; const l = smooth(r.w+.7, r.w-.2, Math.abs(d-r.d)); if (l <= 0) continue; return [r.h*q/r.len*l, r.h/r.len*l]; } return null; }
   // насколько b впереди a по кольцу, со знаком
   gap(a, b) { return this.wrap(b-a+this.L/2)-this.L/2; }
   wrap(s) { return ((s % this.L) + this.L) % this.L; }
@@ -136,6 +177,7 @@ class Track {
     const cx = lerp(this.x[b],this.x[q],t), cz = lerp(this.z[b],this.z[q],t);
     e.s = (b + t) * this.ds; e.ta = a; e.d = (e.x-cx)*Math.cos(a) - (e.z-cz)*Math.sin(a);
     e.gy = lerp(this.y[b], this.y[q], t); e.slope = (this.y[q]-this.y[b])/this.ds;
+    if (this.ramps.length) { const r = this.ramp(e.s, e.d); if (r) { e.gy += r[0]; e.slope += r[1]; } }
     return e;
   }
 }
@@ -217,6 +259,13 @@ SV.step = (e, dt, track, ev) => {
     }
     const fwd = Math.cos(e.h-e.ta) >= 0 ? e.ta : e.ta+Math.PI; e.h += angDiff(fwd-e.h)*Math.min(1, dt*3.5);
   }
+  // остров развилки: отбойник посередине, отталкивает как стена
+  const isl = track.isle(e.s);
+  if (isl > 0 && e.y-e.gy < 1.1) { const m = isl+1.05;
+    if (Math.abs(e.d) < m) { const sg = e.d < 0 ? -1 : 1, nx = Math.cos(e.ta)*sg, nz = -Math.sin(e.ta)*sg, vn = e.vx*nx + e.vz*nz, push = m-Math.abs(e.d);
+      e.x += nx*push; e.z += nz*push; e.d = m*sg;
+      if (vn < 0) { e.vx -= nx*vn*1.25; e.vz -= nz*vn*1.25; const f = 1 - Math.min(.3, -vn*.012); e.vx *= f; e.vz *= f; if (vn < -5 && ev && ev.wall) ev.wall(e, -vn, -sg); }
+      const fwd = Math.cos(e.h-e.ta) >= 0 ? e.ta : e.ta+Math.PI; e.h += angDiff(fwd-e.h)*Math.min(1, dt*3.5); } }
   // высота: на резком перегибе колёса отрываются
   e.vy -= 26*dt; const ny = e.y + e.vy*dt;
   if (ny <= e.gy + .01) {
@@ -266,6 +315,8 @@ SV.ai = (e, dt, track, ctx) => {
     const v = 3 + (k.kind === 7 ? (e.hp < c.hp*.55 ? 6 : -2) : 0) + (((e.seed||0)+k.r+k.c*3)%4)*.8 - Math.abs(k.d-e.d)*.22; if (v > bs) { bs = v; lane = k.d; } } }
   for (const o of ctx.ents) if (o !== e) { const g = track.gap(e.s, o.s); if (g > 0 && g < 15 && Math.abs(o.d-e.d) < 2.6 && sp > Math.hypot(o.vx, o.vz)-2) lane = o.d + (o.d > 0 ? -4.6 : 4.6); }
   for (const h of ctx.hazards) { const g = track.gap(e.s, h.s); if (g > 0 && g < 44 && Math.abs(h.d-e.d) < h.r+1.8 && skill > .9) lane = h.d + (h.d > 0 ? -1 : 1)*(h.r+3); }
+  // развилка впереди: выбираем сторону заранее и держимся её до конца острова
+  { let isl = 0; for (let g = 0; g < 90; g += 6) isl = Math.max(isl, track.isle(e.s+g)); if (isl > 0) { if (!A.side) A.side = Math.abs(e.d) > 1 ? Math.sign(e.d) : (A.rnd() < .5 ? -1 : 1); const m = isl+2.6; if (lane*A.side < m) lane = A.side*Math.max(m, Math.abs(lane)); } else A.side = 0; }
   lane = clamp(lane, -track.W+2.2, track.W-2.2);
   A.lane += clamp(lane-A.lane, -11*dt, 11*dt);
   const p = track.at(e.s + 11 + sp*.42, A.lane), want = angDiff(Math.atan2(p.x-e.x, p.z-e.z) - e.h);
