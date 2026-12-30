@@ -102,7 +102,7 @@ const FEAT = {
 };
 for (const t of SV.TRACKS) { const f = FEAT[t.key] || {}; t.ramps = f.ramps || []; t.splits = f.splits || []; t.bridges = f.bridges || []; t.overs = f.overs || []; t.pads = [...t.pads, ...(f.pads || [])]; t.kind = t.kind || t.key; }
 SV.ISLE = 1.45;   // полуширина острова развилки, м
-SV.RESPAWN = 3;   // через сколько секунд бонус снова лежит на месте
+SV.RESPAWN = 2;   // через сколько секунд бонус снова лежит на месте
 /* Время суток и время года: выбирает ведущий, на правила не влияют */
 SV.TIMES = [['night','Ночь'],['dawn','Рассвет'],['day','День'],['dusk','Закат']];
 SV.SEASONS = [['summer','Лето'],['autumn','Осень'],['winter','Зима'],['spring','Весна']];
