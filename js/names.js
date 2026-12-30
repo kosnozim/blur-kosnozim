@@ -32,13 +32,14 @@ function draw() {
      c*=exp(-L*uFog.x*.55)*(uPass>.5?1.7:1.); gl_FragColor=vec4(c,uPass>.5&&uPass<1.5?clamp(max(c.r,max(c.g,c.b)),0.,1.)*.6:0.); }` });
 }
 
-/* свободные места: не у финиша, не под эстакадой, не на мосту, развилке или трамплине, и не у столба */
+/* свободные места: не у финиша, не в тоннеле, не под эстакадой, не на мосту, развилке или трамплине, и не у столба */
 function spots(tk, rnd) {
   const d = tk.def, L = tk.L, W = tk.W, far = (s, f, m) => Math.abs(tk.gap(f, s)) > m, out = (s, a, b, m) => { const q = tk.gap(a-m, s); return q < 0 || q > b-a+2*m; };
-  const clear = s => { if (!far(s, 0, 85) || [.17,.44,.70].some(f => !far(s, f*L, 30)) || (d.overs||[]).some(f => !far(s, f*L, 36))) return false;
-    if ([...(d.bridges||[]), ...(d.splits||[])].some(q => !out(s, q[0]*L, q[1]*L, 14)) || tk.ramps.some(r => !out(s, r.s0, r.s0+r.len+34, 8))) return false;
-    const p = tk.at(s, 0), fx = Math.sin(p.a), fz = Math.cos(p.a); if ((tk.lamps||[]).some(l => { const x = l.x-p.x, z = l.z-p.z; return Math.abs(x*fx+z*fz) < 3.2 && Math.abs(x*fz-z*fx) < W+9; })) return false;
-    for (const u of [-1,1]) { const q = tk.at(s, u*(W+5.6)); for (let i = 0; i < tk.N; i += 2) if (Math.abs(tk.gap(s, i*tk.ds)) > 45 && Math.hypot(tk.x[i]-q.x, tk.z[i]-q.z) < W+8) return false; } return true; };
+  const roof = (s, p) => { for (let i = 0; i < tk.N; i++) if (tk.up[i] && tk.y[i] > p.y+3 && Math.hypot(tk.x[i]-p.x, tk.z[i]-p.z) < W+26) return true; return false; };   // рядом с эстакадой, под ней
+  const clear = s => { if (tk.under(s, 16) || roof(s, tk.at(s, 0))) return false; if (!far(s, 0, 85) || (tk.signs||[]).some(f => !far(s, f, 30)) || (d.overs||[]).some(f => !far(s, f*L, 36))) return false;
+    if ([...(d.bridges||[]), ...(d.splits||[]).filter(q => !q[2])].some(q => !out(s, q[0]*L, q[1]*L, 14)) || tk.ramps.some(r => !out(s, r.s0, r.s0+r.len+34, 8))) return false;
+    const p = tk.at(s, 0), fx = Math.sin(p.a), fz = Math.cos(p.a); if ((tk.lamps||[]).some(l => { const x = l.x-p.x, z = l.z-p.z; return Math.abs(x*fx+z*fz) < 3.2 && Math.abs(x*fz-z*fx) < W+tk.wide(s)+9; })) return false;
+    for (const u of [-1,1]) { const q = tk.at(s, u*(W+tk.wide(s)+5.6)); for (let i = 0; i < tk.N; i += 2) if (Math.abs(tk.gap(s, i*tk.ds)) > 45 && Math.hypot(tk.x[i]-q.x, tk.z[i]-q.z) < W+8) return false; } return true; };
   const all = [], n = NAMES.length; for (let s = 6; s < L; s += 5) if (clear(s)) all.push(s); if (!all.length) return [];
   // идём по кругу со случайного места случайными шагами; если все не поместились, шаг короче
   let r = []; for (let gap = L/n; gap > 26 && r.length < n; gap -= 2) for (let q = 0; q < 8 && r.length < n; q++) { const k = Math.floor(rnd()*all.length), l = [all[k]]; let to = gap; for (let i = 1; i < all.length; i++) { const s = all[(k+i)%all.length], d = tk.wrap(s-all[k]); if (d >= to && L-d >= gap) { l.push(s); to = d+gap+rnd()*gap*.25; } } if (l.length > r.length) r = l; }
@@ -50,7 +51,7 @@ N.place = seed => {
   const rnd = SV.rng(seed|0), at = spots(tk, rnd), who = NAMES.map((_, i) => i), g = geo = new T.Group(), W = tk.W, o = K.prop(), q = new K.Geo([['uv',2],['aC',4]]), D = P('#15171b',.5,.7), M = P('#6c7278',.4,.85), F = P('#07080b',.62,.2); N.list = [];
   for (let i = who.length-1; i > 0; i--) { const j = Math.floor(rnd()*(i+1)); [who[i], who[j]] = [who[j], who[i]]; }
   at.forEach((s, i) => {
-    const k = who[i], c = C(NAMES[k][1]), a = tk.at(s, 0), cs = Math.cos(a.a), sn = Math.sin(a.a), w2 = Math.min(23, W*1.85), h = w2*CH/CW, y0 = 6.9, top = y0+h+.55, X = W+5.6, B = (x, y, z) => [a.x+x*cs+z*sn, a.y+y, a.z-x*sn+z*cs], uv = [[0,0],[1,0],[1,1],[0,1]], e = [c.r, c.g, c.b, k+.5];
+    const k = who[i], c = C(NAMES[k][1]), a = tk.at(s, 0), cs = Math.cos(a.a), sn = Math.sin(a.a), w2 = Math.min(23, W*1.85), h = w2*CH/CW, y0 = 6.9, top = y0+h+.55, X = W+tk.wide(s)+5.6, B = (x, y, z) => [a.x+x*cs+z*sn, a.y+y, a.z-x*sn+z*cs], uv = [[0,0],[1,0],[1,1],[0,1]], e = [c.r, c.g, c.b, k+.5];
     for (const u of [-1,1]) { const p = tk.at(s, u*X), b = B(u*X, 0, 0); o.box(b[0], p.y-.6, b[2], a.a, .62, a.y-p.y+top+.75, .62, D, { taper: .72 }); o.box(b[0], p.y-.1, b[2], a.a, 1.3, .5, 1.3, M); o.tube(B(u*(X-.1),top-2.2,0), B(u*(X-2.4),top,0), .09, .09, 6, D); }
     for (const z of [-.28,.28]) for (const y of [top-.32,top+.32]) o.tube(B(-X,y,z), B(X,y,z), .07, .07, 6, D);
     const n = Math.round(X*2/1.5); for (let j = 0; j < n; j++) { const x0 = -X+j*2*X/n, x1 = x0+2*X/n, t = j&1 ? 1 : -1; for (const z of [-.28,.28]) o.tube(B(x0,top-.32*t,z), B(x1,top+.32*t,z), .035, .035, 5, D); }

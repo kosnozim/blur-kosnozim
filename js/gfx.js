@@ -37,12 +37,18 @@ const u = G.u = {
 
 /* ---------- общие куски шейдеров ---------- */
 G.VH = `
-uniform sampler2D uHt; uniform vec4 uGlowB; uniform float uHt0,uPass; varying vec3 vW; varying float vH; vec4 svOff=vec4(0.);
+uniform sampler2D uHt; uniform vec4 uGlowB; uniform float uHt0,uPass; varying vec3 vW; varying vec2 vHI; vec4 svOff=vec4(0.);
+#define vH vHI.x
+#define vIn vHI.y
 float svHt(vec2 p){ return texture2D(uHt,(p-uGlowB.xy)*uGlowB.zw).r+uHt0; }
-vec4 svPlace(vec4 w){ vW=w.xyz; vH=svHt(w.xz); if(uPass>.5&&uPass<1.5) w.y=2.*vH-w.y; return viewMatrix*w; }
+float svIn(vec2 p){ return texture2D(uHt,(p-uGlowB.xy)*uGlowB.zw).g; }
+// vH — высота дороги под точкой, vIn — насколько точка внутри тоннеля
+vec4 svPlace(vec4 w){ vW=w.xyz; vec2 hh=texture2D(uHt,(w.xz-uGlowB.xy)*uGlowB.zw).rg; vH=hh.r+uHt0; vIn=hh.g*smoothstep(8.2,7.2,w.y-vH); if(uPass>.5&&uPass<1.5) w.y=2.*vH-w.y; return viewMatrix*w; }
 `;
 G.FH = `
-uniform float uT,uPass,uCubeL,uWet,uNight,uSnow; uniform vec3 uLeafA,uLeafB; uniform sampler2D uGlow,uDyn; uniform vec4 uGlowB,uDynB,uFog; uniform vec3 uFogC,uAmbU,uAmbH,uAmbD,uMoonD; uniform samplerCube uCube; varying vec3 vW; varying float vH;
+uniform float uT,uPass,uCubeL,uWet,uNight,uSnow; uniform vec3 uLeafA,uLeafB; uniform sampler2D uGlow,uDyn; uniform vec4 uGlowB,uDynB,uFog; uniform vec3 uFogC,uAmbU,uAmbH,uAmbD,uMoonD; uniform samplerCube uCube; varying vec3 vW; varying vec2 vHI;
+#define vH vHI.x
+#define vIn vHI.y
 float svH1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float svN(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(svH1(i),svH1(i+vec2(1,0)),f.x),mix(svH1(i+vec2(0,1)),svH1(i+vec2(1,1)),f.x),f.y); }
 vec3 svStat(vec2 p){ return texture2D(uGlow,(p-uGlowB.xy)*uGlowB.zw).rgb; }
@@ -54,8 +60,8 @@ vec3 svGlow(vec3 w,vec3 n){
   float side=1.-abs(n.y); if(side>.08){ vec3 a=svStat(w.xz+n.xz*3.)+svDyn(w.xz+n.xz*2.2)*exp(-h*.3),b=svStat(w.xz-n.xz*3.)+svDyn(w.xz-n.xz*2.2)*exp(-h*.3);
     float k=(svL(a)-svL(b))/(svL(a)+svL(b)+.02); r=mix(r,a*(1.-.94*smoothstep(7.,17.,h)),side*.6); return r*mix(.35+.65*max(n.y,0.),clamp(.42+k*.75,.06,1.),side); }
   return r*(.3+.7*max(n.y,0.)); }
-vec3 svIrr(vec3 n){ return mix(mix(uAmbH,uAmbD,clamp(-n.y*1.4,0.,1.)),uAmbU,clamp(n.y,0.,1.))*3.1416; }
-vec3 svRad(vec3 r,float ro){ return textureLod(uCube,r,ro*uCubeL).rgb; }
+vec3 svIrr(vec3 n){ return mix(mix(uAmbH,uAmbD,clamp(-n.y*1.4,0.,1.)),uAmbU,clamp(n.y,0.,1.))*3.1416*(1.-.9*vIn); }
+vec3 svRad(vec3 r,float ro){ return textureLod(uCube,r,ro*uCubeL).rgb*(1.-.6*vIn); }
 vec3 svFog(vec3 c,vec3 w){ vec3 v=w-cameraPosition; float L=length(v),hy=max(0.,min(w.y,cameraPosition.y)-vH);
   float od=L*uFog.x*exp(-hy*uFog.y)+uFog.z*L*.075; float f=1.-exp(-od); vec3 g=uFogC*(1.+1.6*pow(max(0.,dot(v/L,uMoonD)),6.)); g+=svStat(w.xz)*uFog.w*exp(-max(0.,w.y-vH)*.16); g=mix(g,vec3(.26,.31,.36),min(1.,uFog.z)*.55); return mix(c,g,f); }
 `;
@@ -160,7 +166,7 @@ G.size = (w, h, pr) => { G.r.setPixelRatio(pr); G.comp.setSize(w, h, false); con
 /* свет трассы: коробка карты, высота дороги, список пятен */
 G.setTrack = o => {
   if (G.glowRT) G.glowRT.dispose(); if (G.ht) G.ht.dispose(); u.uGlowB.value.set(o.x0, o.z0, 1/o.sx, 1/o.sz);
-  const n = o.hn, d = new Uint16Array(n*n), H = T.DataUtils.toHalfFloat; for (let i = 0; i < n*n; i++) d[i] = H(o.h[i]-o.h0); const t = G.ht = new T.DataTexture(d, n, n, T.RedFormat, T.HalfFloatType); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; u.uHt.value = t; u.uHt0.value = o.h0;
+  const n = o.hn, d = new Uint16Array(n*n*2), H = T.DataUtils.toHalfFloat; for (let i = 0; i < n*n; i++) { d[i*2] = H(o.h[i]-o.h0); d[i*2+1] = H(o.ins[i]); } const t = G.ht = new T.DataTexture(d, n, n, T.RGFormat, T.HalfFloatType); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; u.uHt.value = t; u.uHt0.value = o.h0;
   const a = o.sx/o.sz, W = a > 1 ? Q.glow : Math.round(Q.glow*a), Hh = a > 1 ? Math.round(Q.glow/a) : Q.glow; G.glowRT = new T.WebGLRenderTarget(W, Hh, rtO);
   const s = new Spots(Math.max(1, o.spots.length)); for (const q of o.spots) s.add(...q); s.draw(G.glowRT, u.uGlowB.value); s.g.dispose(); s.m.material.dispose(); u.uGlow.value = G.glowRT.texture;
   const L = o.look; u.uAmbU.value.set(...L.ambU); u.uAmbH.value.set(...L.ambH); u.uAmbD.value.set(...L.ambD); u.uFogC.value.set(...L.fogC); u.uFog.value.set(L.fog[0], L.fog[1], 0, L.fog[2]);

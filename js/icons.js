@@ -3,14 +3,14 @@
 'use strict';
 const SV = window.SV, T = THREE, G = SV.gfx;
 const D = SV.ICONS = [
-  'M8 9h32M12 17h25M17 25h17M20 33h10M23 41h4',
-  'M14 7 9 25M27 5l-6 22M40 9l-5 17M8 31a3 3 0 1 0 .1 0M20 34a4 4 0 1 0 .1 0M34 32a3 3 0 1 0 .1 0',
-  'M24 21a3 3 0 1 0 .1 0M15 13a15 15 0 0 0 0 22M33 13a15 15 0 0 1 0 22M8 7a24 24 0 0 0 0 34M40 7a24 24 0 0 1 0 34',
-  'M13 27a8 8 0 0 1 1-16 11 11 0 0 1 21 2 7 7 0 0 1 0 14M26 19l-8 12h10l-7 12',
-  'M24 4v9M24 35v9M4 24h9M35 24h9M10 10l6 6M32 32l6 6M38 10l-6 6M16 32l-6 6M24 18a6 6 0 1 0 .1 0',
-  'M4 17h24a6 6 0 1 0-6-6M4 25h34a6 6 0 1 1-6 6M4 33h15',
-  'M24 6a18 18 0 1 0 .1 0M13 25c4-5 7-5 11 0s7 5 11 0',
-  'M24 5c7 9 13 16 13 23a13 13 0 0 1-26 0c0-7 6-14 13-23zM24 21v13M17.5 27.5h13',
+  'M5 14V5h9M34 5h9v9M43 34v9h-9M14 43H5v-9M12 14h24M16 21h17M20 28h11M23 35h4', // смерч в прицеле: сам находит цель
+  'M24 41V8M17 15l7-7 7 7M9 43V21M4 26l5-5 5 5M39 43V21M34 26l5-5 5 5', // три стрелы: три прямых выстрела
+  'M24 19a5 5 0 1 0 .1 0M24 12V3M19.5 7.5 24 3l4.5 4.5M24 36v9M19.5 40.5 24 45l4.5-4.5M12 24H3M7.5 19.5 3 24l4.5 4.5M36 24h9M40.5 19.5 45 24l-4.5 4.5', // стрелы наружу: отталкивает всех вокруг
+  'M28 4 10 27h12l-4 17 20-25H26z', // молния
+  'M24 13a11 11 0 1 0 .1 0M24 13V4M24 35v9M13 24H4M35 24h9M16.2 16.2 10 10M31.8 31.8 38 38M31.8 16.2 38 10M16.2 31.8 10 38M24 22a2 2 0 1 0 .1 0', // мина
+  'M21 15h20M41 10v17M41 22h-8.5A13 13 0 1 1 21 15M21.0 26.4Q22.5 22.0 28.1 24.2M22.5 27.5Q27.2 27.6 26.8 33.6M21.9 29.3Q23.3 33.7 17.5 35.2M20.1 29.3Q16.3 32.0 13.1 26.9M19.5 27.5Q15.7 24.7 19.6 20.1', // турбина: ускорение
+  'M24 4 40 9v13c0 11-7 18-16 22C15 40 8 33 8 22V9zM16.5 24l5.5 5.5 10-11', // щит
+  'M41.1 11.8 34.5 18.5 29.5 13.5 36.2 6.9A10 10 0 0 0 22.9 20.2L11.1 31.9A3.5 3.5 0 0 0 16.1 36.9L27.8 25.1A10 10 0 0 0 41.1 11.8Z', // гаечный ключ: ремонт
 ];
 SV.icon = (i, c, w) => `<svg viewBox="0 0 48 48" fill="none" stroke="${c||'currentColor'}" stroke-width="${w||3}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${D[i]}"/></svg>`;
 let at = null; const atlas = () => { if (at) return at; const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0,0,1024,512); x.strokeStyle = '#fff'; x.lineWidth = 4.2; x.lineCap = x.lineJoin = 'round'; D.forEach((d, i) => { x.setTransform(4,0,0,4,(i%4)*256+32,(i>>2)*256+32); x.stroke(new Path2D(d)); }); at = new T.CanvasTexture(c); at.anisotropy = 4; at.generateMipmaps = true; at.minFilter = T.LinearMipmapLinearFilter; return at; };

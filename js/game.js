@@ -16,9 +16,9 @@ function toLobby() { if (isHost()) { S.g.ph = 'lobby'; late = false; } ready = 0
 
 /* ---------- сеть ---------- */
 let sendAt = 0;
-function netTick() { const n = S.net; if (!n || n.dead) return; const t = now(); if (t < sendAt) return; sendAt = t+.05; const race = S.phase === 'race'; n.set({ ...myInfo(), k: race ? 0 : SV.rec.say(t), e: S.ring, s: race && S.me ? R.pack(S.me) : 0, r: S.r, g: undefined, b: undefined }); if (n.isHost && S.g) n.set({ g: { ...S.g, now: R.clock(), rk: race ? R.rankOut() : 0 }, b: race ? S.ents.filter(e => e.kind === 'bot').map(e => [e.id, R.pack(e)]) : 0 }); n.flush(); }
+function netTick() { const n = S.net; if (!n || n.dead) return; const t = now(); if (t < sendAt) return; sendAt = t+.05; const race = S.phase === 'race'; n.set({ ...myInfo(), k2: race ? 0 : SV.rec.say(t), e: S.ring, s: race && S.me ? R.pack(S.me) : 0, r: S.r, g: undefined, b: undefined }); if (n.isHost && S.g) n.set({ g: { ...S.g, now: R.clock(), rk: race ? R.rankOut() : 0 }, b: race ? S.ents.filter(e => e.kind === 'bot').map(e => [e.id, R.pack(e)]) : 0 }); n.flush(); }
 function onPeer(id, p, fresh) {
-  const old = S.meta.get(id), m = R.info(p), diff = !old || old.n !== m.n || old.c !== m.c || old.k !== m.k; S.meta.set(id, m); SV.rec.hear(id, p.k); const lead = !S.net.isHost && id === S.net.hostId;
+  const old = S.meta.get(id), m = R.info(p), diff = !old || old.n !== m.n || old.c !== m.c || old.k !== m.k; S.meta.set(id, m); SV.rec.hear(id, p.k2); const lead = !S.net.isHost && id === S.net.hostId;
   if (lead && p.g && typeof p.g === 'object') hostSays(p.g); if (S.phase === 'race' && p.r === S.r && !R.byId(id)) R.revive(id); R.hear(id, p.e);
   if (S.phase === 'race') { const e = R.byId(id); if (e && e.kind === 'net' && p.r === S.r) R.unpack(e, p.s); if (lead && Array.isArray(p.b)) for (const b of p.b) { const q = Array.isArray(b) && R.byId(b[0]); if (q && q.kind === 'bot') R.unpack(q, b[1]); } }
   else if (S.phase === 'lobby') { if (diff) showroom(); if (diff || old.rd !== m.rd) ui(); } if (fresh) SV.audio.sfx('ui');

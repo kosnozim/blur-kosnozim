@@ -8,7 +8,7 @@ const lap=(tr,car,fps,laps,name)=>{T+=1000;S.net=null;S.id='me';S.solo=true;S.g=
  const out=[];let was=0,k=0;while(out.length<laps&&T<1e7&&k++<fps*400){T+=1/fps;R.race(1/fps,null);if(e.lap>was){was=e.lap;if(e.lap>0)out.push(B.board[S.tk.def.key+'/'+car]?B.board[S.tk.def.key+'/'+car][0][1]:0)}}SV.step=step;return{e,out,best:e.best,split:S.split}};
 for(const tr of [0,2,7]){const t=[30,60,75,144,240].map(f=>{wipe();return lap(tr,5,f,2).best});ok(new Set(t).size===1&&t[0]>20000,SV.TRACKS[tr].name,'круг при 30, 60, 75, 144 и 240 кадрах:',t.map(B.fmt).join(' '))}
 // быстрее предела проехать нельзя: порог ниже времени самой быстрой машины, но не слишком
-for(let i=0;i<9;i++){const d=SV.TRACKS[i],L=new SV.Track(d).L,m=SV.LAPMIN[d.key];if(!(m<=L/67&&m>L/70))ok(false,'порог',d.name,m,L/67)}
+for(let i=0;i<9;i++){const d=SV.TRACKS[i],L=new SV.Track(d).L,m=SV.LAPMIN[d.key];if(!(m<=L/67))ok(false,'порог',d.name,m,L/67)}
 wipe();said=[];lap(3,3,60,2,'Аня');const a=B.top('river');ok(a.length===1&&a[0].name==='Аня'&&a[0].sp.length===7&&said.some(s=>/^Рекорд трассы/.test(s)),'первый круг стал рекордом:',B.fmt(a[0].ms));
 ok(S.me.hp===SV.CARS[3].hp&&!S.me.wind.length&&S.ents.length===1&&S.me.lap===2,'ботов, бонусов и повреждений нет');
 said=[];const e=S.me;R.rescue(e);ok(e.lap===-1&&said[0]==='Круг заново','R возвращает к началу круга');

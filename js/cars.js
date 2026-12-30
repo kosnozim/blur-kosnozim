@@ -64,7 +64,7 @@ SV.poseCar = (o, e, dt, t) => {
   u.roll = lerp(u.roll, clamp((e.yaw||0)*vf*.0014, -.085, .085), 1-Math.exp(-dt*7)); u.pitch = lerp(u.pitch, clamp(-acc*.0014, -.048, .04), 1-Math.exp(-dt*6));
   // пружина кузова: приземление и перегибы дороги
   const vy = e.air ? e.vy : 0; if (u.air && !e.air) u.sv -= clamp(-(u.vy||0)*.16, .2, 2.4); u.air = e.air; u.vy = vy; u.sv += (-(u.sy-(e.air ? .05 : 0))*210-u.sv*17)*h; u.sy = clamp(u.sy+u.sv*h, -.085, .07);
-  const off = Math.abs(e.d||0) > ((SV.game && SV.game.tk && SV.game.tk.W)||99), buzz = Math.sin(t*47+e.x)*Math.min(off ? .012 : .0035, sp*.0003);
+  const off = !e.show && SV.game && SV.game.tk && Math.abs(e.d||0) > SV.game.tk.W+SV.game.tk.wide(e.s||0), buzz = Math.sin(t*47+e.x)*Math.min(off ? .012 : .0035, sp*.0003);
   u.body.rotation.set(u.pitch, 0, u.roll); u.body.position.y = u.sy+buzz;
   for (const w of u.wheels) { w.q.rotation.x += vf*dt/w.r*w.s; if (w.front) w.p.rotation.y = lerp(w.p.rotation.y, -(e.st||0)*.44, 1-Math.exp(-dt*12)); w.p.position.y = w.y-(e.air ? .055 : 0)+(off ? Math.sin(t*31+w.z*3+w.s)*.012*Math.min(1, sp/20) : 0); }
   { const D = u.mat.userData.uni.uDmg, w = e.wreck > 0 ? 1 : e.hp == null ? 0 : clamp((1-e.hp/SV.CARS[e.car].hp)*1.05, 0, 1)*.9; D.value = w < D.value-.05 ? w : lerp(D.value, w, 1-Math.exp(-dt*8)); u.lamp.x = e.wreck > 0 ? 0 : 1; if (e.wreck > 0) { o.rotation.z = Math.sin(Math.min(1, e.wreck/2.6)*Math.PI*2)*.9*Math.min(1, (e.y-e.gy)*1.4); } }

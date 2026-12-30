@@ -9,8 +9,8 @@
 (function (root) {
 'use strict';
 const SV = root.SV, S = SV.game, R = SV.rules, V = () => SV.view;
-const SERVER = ''; // адрес общей таблицы: https://script.google.com/macros/s/…/exec
-const VER = 1, KEEP = 20, SAVE = 'sv.rec'+VER, H = 1/120, RUN = 150; // VER менять, если меняется скорость машин: старые времена станут несравнимы
+const SERVER = 'https://script.google.com/macros/s/AKfycbwl8LxELxzU3ZABd9iZHfM-46lIAf_90rgiFbAtfox0MRmknlEPABO6CHla5KdD9PVC/exec'; // общая таблица (server/records.gs)
+const VER = 1, KEEP = 20, SAVE = 'sv.rec2', H = 1/120, RUN = 150; // если меняется скорость машин или трасса, поднять VER здесь и в server/records.gs и цифру в SAVE: старые времена станут несравнимы
 // быстрее этого круг не проехать даже на предельной скорости, секунды
 const MIN = SV.LAPMIN = { salt: 26.5, light: 25.2, pass: 22.4, river: 22.8, taiga: 24.5, cliff: 24.5, forest: 22.2, ice: 25, gp: 24.4 };
 
@@ -36,7 +36,8 @@ const changed = () => { save(); panel(); draw(); };
 
 /* ---------- общая таблица ---------- */
 let state = 'none', busy = false, again = false;
-const url = () => { try { return new URLSearchParams(location.search).get('records')||SERVER; } catch (e) { return SERVER; } };
+// на своём компьютере разработчика общая таблица не трогается: проверки не должны оставлять в ней следов
+const url = () => { try { return new URLSearchParams(location.search).get('records')||(/^(localhost|127\.|\[::1\])/.test(location.hostname) ? '' : SERVER); } catch (e) { return ''; } };
 const call = async body => { const c = new AbortController(), tm = setTimeout(() => c.abort(), 15000); try { const r = await fetch(url(), body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, signal: c.signal } : { signal: c.signal }), j = await r.json(); if (!j || j.v !== VER || typeof j.b !== 'object') throw new Error('чужой ответ'); return j.b; } finally { clearTimeout(tm); } };
 // чего в общей таблице ещё нет: такое дошлём, в том числе то, что не ушло без связи
 const missing = b => { const o = {}; for (const k in board) { const have = new Map((Array.isArray(b[k]) ? b[k] : []).filter(Array.isArray).map(r => [low(String(r[0])), r[1]])), full = have.size >= KEEP ? Math.max(...have.values()) : 1e9, l = board[k].filter(r => { const h = have.get(low(r[0])); return h == null ? r[1] < full : r[1] < h; }); if (l.length) o[k] = l; } return o; };

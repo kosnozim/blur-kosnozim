@@ -50,9 +50,9 @@ function onEv(from, ev) {
   if (t === 'r') { fx.flash(e.x, e.y, e.z, SV.COLORS[e.col][1], 8, 12, .6); return; }
   if (t === 'u') { const w = b&7, dir = c < 0 ? -1 : 1, s = num(d), l = num(x), o = { id: oid, k: w, by: a, s, d: l, age: 0, dir }; snd(e, W[w].key); if ((w < 2 || w === 4) && near(e)) fx.muzzle(e.x, e.y, e.z, e.h, dir, W[w].col);
     if (w === 0) S.objs.push({ ...o, v: num(y), to: String(z||''), life: dir > 0 ? 7.5 : 3.6 });
-    if (w === 1) S.objs.push({ ...o, v: num(y), vd: num(z), life: 1.15 });
+    if (w === 1) { const p = S.tk.at(s, l), h = num(z), f = { x: p.x+Math.sin(h)*2.4, z: p.z+Math.cos(h)*2.4, idx: p.i }; S.tk.locate(f); S.objs.push({ ...o, v: dir*num(y), h, f, x0: f.x, y0: f.gy, z0: f.z, life: SV.SHOT.life }); }
     if (w === 2) { if (near(e)) fx.dust(e.x, e.y, e.z, 19); V().wave(e.x, e.y+.8, e.z, 1); fx.ring(e.x, e.y, e.z, W[2].col, 19, .7, true); fx.flash(e.x, e.y, e.z, W[2].col, 12, 20, .5); if (Array.isArray(y)) gone(y.map(String), true); if (e !== S.me && near(e)) V().shake(.4);
-      for (const v of S.ents) if (v !== e && owned(v)) { const dx = v.x-e.x, dz = v.z-e.z, q = Math.hypot(dx, dz)||1; if (q < 18) hurt(v, 2, a, oid, dx/q, dz/q); } }
+      for (const v of S.ents) if (v !== e && owned(v)) { const dx = v.x-e.x, dz = v.z-e.z, q = Math.hypot(dx, dz)||1; if (q < 18 && Math.abs(v.y-e.y) < 5) hurt(v, 2, a, oid, dx/q, dz/q); } }
     if (w === 3 && Array.isArray(y)) y.slice(0, 3).forEach((p, i) => S.objs.push({ ...o, id: oid+i, s: num(p[0]), d: num(p[1]), r: 3.6, life: 6.5 })), y.slice(0, 3).forEach(p => { const q = S.tk.at(num(p[0]), num(p[1])); fx.bolt(q.x, q.y, q.z); });
     if (w === 4) { S.objs.push({ ...o, s0: num(y), d0: l, r: 2.4, life: 45 }); const m = S.objs.filter(q => q.k === 4 && !q.drop); if (m.length > 18) gone([m[0].id]); }
     if (w === 5) { if (dir > 0) { fx.flash(e.x, e.y, e.z, W[5].col, 12, 12, .5); fx.decal(e.x, e.y, e.z, 7, 2, .4, W[5].col); scr(e, W[5].col, .22); if (e === S.me) V().shake(.5); } else fx.sparks(e.x, e.y, e.z, 16, 9, e.vx*.4, e.vz*.4); }
@@ -62,9 +62,9 @@ function onEv(from, ev) {
   const by = byId(t === 'w' ? b : c), w = (t === 'w' ? c : b)|0;
   if (t === 'h') { if (w === 0 || w === 1 || w === 4) gone([String(x)]); if (w === 3) { const o = S.objs.find(q => q.id === String(x)); if (o) gone([o.id]); } V().hit(e, w); snd(e, 'hurt');
     if (by !== e) { const key = c+'|'+a+'|'+w, was = S.hitAt.get(key)||-9; S.hitAt.set(key, now()); if (now()-was > 1.6) { if (by) S.kills.set(by.id, (S.kills.get(by.id)||0)+1); V().feed(by, e, w, false); } if (by) fans(by, w === 1 ? 30 : 80, 'Попадание'); }
-    if (e === S.me) { V().toast(W[w].name+(by && by !== e ? ': '+by.name : ''), 1.1); V().shake(w === 1 ? .5 : 1); S.stat.got++; } else if (by === S.me) S.stat.hit++; }
-  if (t === 'b') { if (w === 0 || w === 1 || w === 4) gone([String(x)]); fx.ring(e.x, e.y, e.z, W[6].col, 5, .5); snd(e, 'block'); fans(e, 40, 'Щит выдержал'); }
-  if (t === 'w') { V().blast(e.x, e.y, e.z); snd(e, 'boom'); if (!owned(e)) e.wreck = 2.4; e.hp = 0; if (by && by !== e) { S.wrecks.set(by.id, (S.wrecks.get(by.id)||0)+1); fans(by, 150, 'Соперник разбит'); } V().feed(by !== e ? by : null, e, w, true); if (e === S.me) { V().toast('Авария', 1.6); V().shake(1.4); } }
+    if (e === S.me) { V().toast(W[w].name+(by && by !== e ? ': '+by.name : ''), 1.1); V().shake(w === 1 ? .5 : 1); S.stat.got++; } else if (by === S.me) { S.stat.hit++; V().mark(e, 'h', w); } }
+  if (t === 'b') { if (w === 0 || w === 1 || w === 4) gone([String(x)]); fx.ring(e.x, e.y, e.z, W[6].col, 5, .5); snd(e, 'block'); fans(e, 40, 'Щит выдержал'); if (by === S.me && e !== S.me) V().mark(e, 'b', w); }
+  if (t === 'w') { V().blast(e.x, e.y, e.z); snd(e, 'boom'); if (!owned(e)) e.wreck = 2.4; e.hp = 0; if (by && by !== e) { S.wrecks.set(by.id, (S.wrecks.get(by.id)||0)+1); fans(by, 150, 'Соперник разбит'); if (by === S.me) V().mark(e, 'w', w); } V().feed(by !== e ? by : null, e, w, true); if (e === S.me) { V().toast('Авария', 1.6); V().shake(1.4); } }
 }
 
 /* ---------- удары и здоровье ---------- */
@@ -81,7 +81,7 @@ function hurt(v, w, by, oid, nx, nz) {
 // вмятины от стен и бортов: добивают, но сами по себе не страшны
 R.scrape = (v, dmg) => { if (S.g.ta || !alive(v) || v.calm > 0 || v.inv > now() || dmg <= 0) return; v.hp -= dmg; if (v.hp <= 0) wreck(v); };
 function wreck(v) { if (v.wreck > 0) return; const mine = v.hitT && now()-v.hitT < 6; v.hp = 0; v.wreck = 2.6; v.vy = 9; v.y += .3; v.calm = v.tail = v.zap = v.stop = 0; v.spin = v.spin0 = 1.6; emit('w', v.id, mine ? v.hitBy : '', mine ? v.hitW : 8); }
-R.rescue = (e, full) => { if (!full && e.resAt > now()) return; e.resAt = now()+2; if (S.g.ta) return SV.ta.restart(e); const lim = S.tk.W*.5; SV.place(e, S.tk, e.s, S.tk.clearD(e.s, clamp(e.d, -lim, lim), 1.6), e.lap); const v = full ? 26 : 14; e.vx = Math.sin(e.h)*v; e.vz = Math.cos(e.h)*v; e.inv = now()+(full ? 2.5 : 1.5); if (full) { e.hp = R.maxHp(e); emit('r', e.id); } };
+R.rescue = (e, full) => { if (!full && e.resAt > now()) return; e.resAt = now()+2; if (S.g.ta) return SV.ta.restart(e); const lim = S.tk.W*.5; SV.place(e, S.tk, e.s, S.tk.freeD(e.s, clamp(e.d, -lim, lim), 1.6), e.lap); const v = full ? 26 : 14; e.vx = Math.sin(e.h)*v; e.vz = Math.cos(e.h)*v; e.inv = now()+(full ? 2.5 : 1.5); if (full) { e.hp = R.maxHp(e); emit('r', e.id); } };
 
 /* ---------- выстрел: dir 1 вперёд, −1 назад ---------- */
 R.fire = (e, dir) => {
@@ -89,19 +89,17 @@ R.fire = (e, dir) => {
   const others = S.ents.filter(o => o !== e && alive(o)), ahead = others.filter(o => o.total > e.total).sort((p, q) => p.total-q.total);
   if (--b.n <= 0) { e.wind.splice(e.sel, 1); e.sel = Math.max(0, Math.min(e.sel, e.wind.length-1)); }
   if (w === 0) { const t = ahead[0]; dir > 0 ? emit('u', e.id, w, 1, r1(tk.wrap(e.s+3)), d, r1(Math.max(86, V0+28)), t && t.total-e.total < 420 ? t.id : '') : emit('u', e.id, w, -1, r1(tk.wrap(e.s-3)), d, -42, ''); }
-  if (w === 1) { const v = dir > 0 ? Math.max(120, V0+75) : -70; let vd = Math.sin(e.h-e.ta)*(dir > 0 ? v : -v)*(dir > 0 ? 1 : -1);
-    // лёгкая доводка, если соперник почти на линии огня
-    let bt = 1e9; for (const o of others) { const g = tk.gap(e.s, o.s)*dir; if (g < 4 || g > 85) continue; const T = g/Math.max(20, Math.abs(v)-dir*Math.cos(o.h-o.ta)*spd(o)), aim = (o.d-e.d)/T; if (Math.abs(aim-vd)*T < 3.4 && g < bt) { bt = g; e.aim = aim; } } if (bt < 1e9) vd = e.aim;
-    emit('u', e.id, w, dir, r1(tk.wrap(e.s+dir*3)), d, r1(v), r1(clamp(vd, -34, 34))); }
-  if (w === 2) emit('u', e.id, w, 1, s, d, S.objs.filter(o => !o.drop && o.by !== e.id && o.p && Math.hypot(o.p.x-e.x, o.p.z-e.z) < 19).map(o => o.id));
+  // ровно туда, куда смотрит машина: без наведения
+  if (w === 1) emit('u', e.id, w, dir, s, d, r1(dir > 0 ? SV.SHOT.fwd(V0) : SV.SHOT.back), Math.round(((e.h+(dir < 0 ? Math.PI : 0))%(2*Math.PI))*1e4)/1e4);
+  if (w === 2) emit('u', e.id, w, 1, s, d, S.objs.filter(o => !o.drop && o.by !== e.id && o.p && Math.hypot(o.p.x-e.x, o.p.z-e.z) < 19 && Math.abs(o.p.y-e.y) < 5).map(o => o.id));
   if (w === 3) { const top = [e, ...others].sort((p, q) => q.total-p.total)[0], back = dir < 0 || top === e, l = [-.56,0,.56]; if (Math.random() < .5) l.reverse(); emit('u', e.id, w, back ? -1 : 1, s, d, l.map((q, i) => [r1(tk.wrap(back ? e.s-14-i*9 : top.s+92+i*20)), r1(q*tk.W+(Math.random()-.5)*3)])); }
-  if (w === 4) emit('u', e.id, w, dir, r1(tk.wrap(dir > 0 ? e.s+26+Math.max(0, V0)*.6 : e.s-5)), r1(clamp(e.d, -tk.W-2, tk.W+2)), s);
+  if (w === 4) emit('u', e.id, w, dir, r1(tk.wrap(dir > 0 ? e.s+26+Math.max(0, V0)*.6 : e.s-5)), r1(clamp(e.d, -tk.W-tk.wide(e.s)-2, tk.W+tk.wide(e.s)+2)), s);
   if (w === 5) { if (dir > 0) e.tail = 2.3; else { e.stop = .55; e.tail = 0; } emit('u', e.id, w, dir, s, d); }
   if (w === 6) { e.calm = 6; emit('u', e.id, w, 1, s, d); }
   if (w === 7) { e.hp = Math.min(R.maxHp(e), Math.max(e.hp, 0)+R.maxHp(e)*.65); emit('u', e.id, w, 1, s, d); }
   return true;
 };
-R.toss = e => { const b = e.wind[e.sel]; if (!b || !alive(e)) return; e.wind.splice(e.sel, 1); e.sel = Math.max(0, Math.min(e.sel, e.wind.length-1)); emit('d', e.id, b.k, b.n, r1(S.tk.wrap(e.s-6)), r1(clamp(e.d, -S.tk.W, S.tk.W))); if (e === S.me) V().sfx('ui'); };
+R.toss = e => { const b = e.wind[e.sel]; if (!b || !alive(e)) return; e.wind.splice(e.sel, 1); e.sel = Math.max(0, Math.min(e.sel, e.wind.length-1)); emit('d', e.id, b.k, b.n, r1(S.tk.wrap(e.s-6)), r1(clamp(e.d, -S.tk.W-S.tk.wide(e.s), S.tk.W+S.tk.wide(e.s)))); if (e === S.me) V().sfx('ui'); };
 R.pickSlot = (e, i) => { if (i >= 0 && i < e.wind.length && i !== e.sel) { e.sel = i; if (e === S.me) V().sfx('ui'); } };
 const take = (e, k, n) => { e.wind.push({ k, n }); if (e.wind.length === 1) e.sel = 0; if (e === S.me) V().sfx('pick'); scr(e, W[k].col, .14); };
 const scr = (e, c, k) => { if (e === S.me && V().screen) V().screen(c, k); };
@@ -109,21 +107,30 @@ const scr = (e, c, k) => { if (e === S.me && V().screen) V().screen(c, k); };
 const chase = R.chase = e => { let g = 1e9, k = -1; for (const o of S.objs) if (!o.drop && o.by !== e.id && (o.k === 0 || o.k === 1) && o.v > 0) { const q = S.tk.gap(o.s, e.s); if (q > 0 && q < (o.k ? 60 : 210) && q < g && (o.to === e.id || Math.abs(o.d-e.d) < 2.6)) { g = q; k = o.k; } } return k < 0 ? null : { k, gap: g }; };
 
 /* ---------- снаряды, мины, разряды ---------- */
+// выстрел Града: прямая в мире, а не вдоль дороги; упёрся в стену, остров или преграду — вспышка в этом месте
+function shot(o, dt) {
+  const tk = S.tk, f = o.f, hx = Math.sin(o.h), hz = Math.cos(o.h), all = Math.abs(o.v)*dt, n = Math.max(1, Math.ceil(all)), q = all/n; o.bx = f.x; o.bz = f.z; o.run = 0; let end = false;
+  for (let i = 0; i < n && !end; i++) { f.x += hx*q; f.z += hz*q; o.run += q; tk.locate(f); const D = Math.abs(f.d); end = D > tk.W+tk.wide(f.s)+3.7 || D < tk.isle(f.s)-.4;
+    if (!end) for (const b of tk.obN[f.idx]||[]) { const u = clamp((f.x-b.x)*b.ux+(f.z-b.z)*b.uz, -b.l, b.l); if (Math.hypot(f.x-b.x-b.ux*u, f.z-b.z-b.uz*u) < b.r+.2) { end = true; break; } } }
+  o.s = f.s; o.d = f.d; o.p = { x: f.x, y: f.gy, z: f.z }; if (end) V().fx.strike(f.x, f.gy, f.z); return end;
+}
 function objects(dt) {
   const tk = S.tk, t = now(), fx = V().fx, kill = new Set(), gun = o => { const e = byId(o.by); return e ? owned(e) : isHost(); };
   for (const o of S.objs) { o.age += dt; if (o.age > o.life) { kill.add(o.id); continue; } const k = Math.min(1, o.age*5, (o.life-o.age)*3); let ds = 0;
     if (!o.drop && o.k < 2) { ds = o.v*dt; const v = o.to && byId(o.to);
       if (o.k === 0) { const g = v ? tk.gap(o.s, v.s) : 1e9; if (v && alive(v) && g > -3 && g < 130) { o.d += clamp(v.d-o.d, -8.6*dt, 8.6*dt); } else if (o.dir > 0) o.d *= Math.exp(-dt*.5); } else o.d += o.vd*dt; }
-    const s0 = o.s; o.s = tk.wrap(o.s+ds);
+    const s0 = o.s; o.s = tk.wrap(o.s+ds); let run = 0; if (!o.drop && o.k === 1) { if (shot(o, dt, k)) kill.add(o.id); run = o.run; ds = tk.gap(s0, o.s); }
     // мина летит вперёд дугой, потом лежит
     let ps = o.s, up = 0; if (o.k === 4 && !o.drop && o.age < .6) { const q = o.age/.6; ps = tk.wrap(o.s0+tk.gap(o.s0, o.s)*q); up = Math.sin(q*Math.PI)*(o.dir > 0 ? 5 : .8); }
+    if (run) { if (!kill.has(o.id)) fx.obj(o.id, 'hail', o.p.x, o.p.y, o.p.z, t, k, o.k, o.h, o); } else {
     const p = tk.at(ps, o.d); o.p = { x: p.x, y: p.y+up, z: p.z }; fx.obj(o.id, o.drop ? 'gift' : W[o.k].key, o.p.x, o.p.y, o.p.z, t, Math.max(.01, k), o.k, p.a+(o.v < 0 ? Math.PI : 0)+(o.k === 1 ? Math.atan2(o.vd, o.v)*(o.v < 0 ? -1 : 1) : 0));
-    if (!o.drop && o.k === 1 && Math.abs(o.d) > tk.W+3.8) { kill.add(o.id); fx.sparks(p.x, p.y, p.z, 8, 9); continue; }
+    }
     const armed = o.drop ? .4 : o.k === 4 ? .6 : o.k === 3 ? .5 : 0; if (o.age < armed) continue;
     // встреча с машинами: снаряд за кадр пролетает метры, поэтому смотрим весь отрезок пути
-    const lo = Math.min(0, ds), hi = Math.max(0, ds), L = o.k === 1 ? 2.6 : 2.8, H = o.k === 1 ? 1.35 : 2.1;
+    const lo = Math.min(0, ds), hi = Math.max(0, ds), L = 2.8, H = 2.1;
     for (const e of S.ents) { if (!owned(e) || !alive(e)) continue; const g = tk.gap(s0, e.s), l = Math.abs(e.d-o.d);
       if (o.drop) { if (!(e.id === o.by && o.age < 2) && Math.abs(g) < 3 && l < 2.4 && e.wind.length < SV.SLOTS) { take(e, o.k, o.n); emit('g', e.id, o.id); kill.add(o.id); break; } continue; }
+      if (o.k === 1) { const hx = Math.sin(o.h), hz = Math.cos(o.h), rx = e.x-o.bx, rz = e.z-o.bz, q = rx*hx+rz*hz, side = Math.abs(rx*hz-rz*hx), a = e.h-o.h; if (e.id !== o.by && q > -2.2 && q < run+2.2 && side < .45+Math.abs(Math.cos(a))+Math.abs(Math.sin(a))*2.1 && Math.abs(e.y-o.p.y) < 3.4 && hurt(e, 1, o.by, o.id)) { kill.add(o.id); break; } continue; }
       if (o.k < 2) { if (e.id !== o.by && g > lo-L && g < hi+L && l < H && e.y-e.gy < 3.2 && hurt(e, o.k, o.by, o.id)) { kill.add(o.id); break; } continue; }
       if (e.y-e.gy > 2 || (o.k === 3 && e.id === o.by) || (o.k === 4 && e.id === o.by && o.age < 2)) continue;
       if (Math.hypot(g, l) < o.r+(o.k === 4 ? .9 : .4) && hurt(e, o.k, o.by, o.id) && o.k === 4) { kill.add(o.id); break; } }
@@ -136,7 +143,8 @@ function objects(dt) {
 /* ---------- состояние по сети ---------- */
 R.pack = e => [f2(e.x), f2(e.y), f2(e.z), f2(e.h), f2(e.vx), f2(e.vz), f2(e.yaw), f2(e.st), (e.tail>0?1:0)|(e.drift?2:0)|(e.calm>0?4:0)|(e.zap>0?8:0)|(e.wreck>0?16:0)|(e.stop>0?32:0)|(e.braking?64:0)|(e.air?128:0)|(e.inv>now()?256:0), f2(e.total), e.fin|0, f2(e.spin), f2(e.spin0), Math.max(0, Math.round(e.hp)), e.lap, e.cp, e.best|0, e.fans|0];
 R.unpack = (e, a) => { if (!Array.isArray(a) || a.length < 18 || !a.every(Number.isFinite)) return; e.net = { x: a[0], y: a[1], z: a[2], h: a[3], vx: clamp(a[4],-120,120), vz: clamp(a[5],-120,120), yaw: a[6], total: a[9], t: now() }; e.st = a[7]; const f = a[8]; e.tail = f&1 ? .3 : 0; e.drift = !!(f&2); e.calm = f&4 ? .3 : 0; e.zap = f&8 ? .3 : 0; if (f&16) e.wreck = Math.max(e.wreck, .3); else e.wreck = 0; e.stop = f&32 ? .3 : 0; e.braking = !!(f&64); e.air = !!(f&128); e.ghost = !!(f&256); e.fin = a[10]; e.spin = a[11]; e.spin0 = a[12]||1; e.hp = clamp(a[13], 0, R.maxHp(e)); e.lap = a[14]|0; e.cp = clamp(a[15]|0, 0, SV.CP-1); e.best = a[16]; e.fans = a[17]; };
-R.moveNet = (e, dt) => { const q = e.net; if (!q) return; const age = Math.min(.35, now()-q.t+.045), k = 1-Math.exp(-dt*9), h = q.h+q.yaw*age, tx = q.x+q.vx*age, tz = q.z+q.vz*age; e.vx = q.vx; e.vz = q.vz; e.yaw = q.yaw; e.x += q.vx*dt; e.z += q.vz*dt; if (Math.hypot(tx-e.x, tz-e.z) > 26) { e.x = tx; e.z = tz; e.h = h; e.idx = null; } else { e.x += (tx-e.x)*k; e.z += (tz-e.z)*k; } e.h += angDiff(h-e.h)*(1-Math.exp(-dt*14)); S.tk.locate(e); e.y = e.air ? lerp(e.y, Math.max(q.y, e.gy), k) : e.gy; if (e.spin > 0) e.spin = Math.max(0, e.spin-dt); e.total = q.total+(q.vx*Math.sin(e.ta)+q.vz*Math.cos(e.ta))*age; };
+R.moveNet = (e, dt) => { const q = e.net; if (!q) return; const age = Math.min(.35, now()-q.t+.045), k = 1-Math.exp(-dt*9), h = q.h+q.yaw*age, tx = q.x+q.vx*age, tz = q.z+q.vz*age; e.vx = q.vx; e.vz = q.vz; e.yaw = q.yaw; e.x += q.vx*dt; e.z += q.vz*dt; if (Math.hypot(tx-e.x, tz-e.z) > 26) { e.x = tx; e.z = tz; e.h = h; e.idx = Math.floor(S.tk.wrap(q.total)/S.tk.ds)%S.tk.N; }   // место на дороге берём из пути: на эстакаде под колёсами два участка трассы
+   else { e.x += (tx-e.x)*k; e.z += (tz-e.z)*k; } e.h += angDiff(h-e.h)*(1-Math.exp(-dt*14)); S.tk.locate(e); e.y = e.air ? lerp(e.y, Math.max(q.y, e.gy), k) : e.gy; if (e.spin > 0) e.spin = Math.max(0, e.spin-dt); e.total = q.total+(q.vx*Math.sin(e.ta)+q.vz*Math.cos(e.ta))*age; };
 
 /* ---------- места: порядок и отставание считает ведущий ---------- */
 const order = () => S.ents.slice().sort((a, b) => (a.fin && b.fin) ? a.fin-b.fin : a.fin ? -1 : b.fin ? 1 : b.total-a.total);
@@ -167,7 +175,7 @@ R.race = (dt, input) => {
   for (const e of S.ents) { if (!owned(e)) { R.moveNet(e, dt); continue; }
     if (e.kind === 'bot' || e.fin) { SV.ai(e, dt, tk, ctx); if (e.fin) { e.ctl.use = 0; e.ctl.thr *= .55; } else e.mul = best > -1e8 ? clamp(1+(best-e.total)/1500, .93, 1.05) : 1; } else if (input) input.drive(e);
     if (rt < 0) { e.vx = e.vz = 0; Object.assign(e.ctl, { drift: false, use: 0, thr: 0, brk: 0 }); continue; }
-    let dr = 0; for (const o of S.ents) if (o !== e) { const dx = o.x-e.x, dz = o.z-e.z, f = dx*Math.sin(e.h)+dz*Math.cos(e.h), l = Math.abs(dx*Math.cos(e.h)-dz*Math.sin(e.h)); if (f > 4 && f < 24 && l < 1.9 && spd(e) > 30) dr = 1-(f-4)/30; } e.draft = lerp(e.draft, dr, 1-Math.exp(-dt*3));
+    let dr = 0; for (const o of S.ents) if (o !== e) { const dx = o.x-e.x, dz = o.z-e.z, f = dx*Math.sin(e.h)+dz*Math.cos(e.h), l = Math.abs(dx*Math.cos(e.h)-dz*Math.sin(e.h)); if (f > 4 && f < 24 && l < 1.9 && Math.abs(o.y-e.y) < 4 && spd(e) > 30) dr = 1-(f-4)/30; } e.draft = lerp(e.draft, dr, 1-Math.exp(-dt*3));
     for (let i = 0; i < sub; i++) SV.step(e, h, tk, phys); e.braking = e.ctl.brk > 0 || e.stop > 0;
     if (e.hp <= 0 && !(e.wreck > 0)) R.rescue(e, true);
     for (const o of S.ents) if (o !== e && !(o.wreck > 0) && !(e.wreck > 0)) { const v = SV.bump(e, o); if (v > 3) { if (e === me) { V().sfx('bump'); V().shake(Math.min(.6, v*.03)); } V().fx.sparks((e.x+o.x)/2, e.y+.2, (e.z+o.z)/2, Math.min(18, 3+v), 6, e.vx*.6, e.vz*.6); if (v > 9 && !(e.bumpT > t)) { e.bumpT = t+.4; e.hitBy = o.id; e.hitW = 8; e.hitT = t; R.scrape(e, Math.min(14, (v-9)*.9)*CARS[o.car].mass/CARS[e.car].mass); } } }
@@ -175,9 +183,9 @@ R.race = (dt, input) => {
     // приёмы для зрителей
     if (e.drift && spd(e) > 20) e.dT = (e.dT||0)+dt; else { if (e.dT > .9) fans(e, Math.round(e.dT*30), 'Занос'); e.dT = 0; }
     if (e.air && !(e.spin > 0)) e.aT = (e.aT||0)+dt; else { if (e.aT > .7) fans(e, 40, 'Полёт'); e.aT = 0; }
-    if (alive(e) && e.wind.length < SV.SLOTS) for (let i = 0; i < tk.kites.length; i++) { const k = tk.kites[i]; if (k.off <= 0 && Math.abs(k.x-e.x) < 2.5 && Math.abs(k.z-e.z) < 2.5 && Math.abs(k.y-e.y) < 4) { take(e, k.kind, W[k.kind].n); emit('k', i, k.gen+1); break; } }
+    if (alive(e) && e.wind.length < SV.SLOTS) for (let i = 0; i < tk.kites.length; i++) { const k = tk.kites[i]; if (k.off <= 0 && Math.abs(k.x-e.x) < 2.5 && Math.abs(k.z-e.z) < 2.5 && Math.abs(k.y-e.y) < 4 && (!k.up || e.y-e.gy > .4)) { take(e, k.kind, W[k.kind].n); emit('k', i, k.gen+1); break; } }
     if (e.ctl.use) R.fire(e, e.ctl.use);
-    if (e.kind === 'bot' && (e.stuck > 1.6 || e.wrong > 2)) R.rescue(e);
+    if (e.kind === 'bot' && (e.stuck > 1.6 || e.wrong > 2 || e.lost)) { if (e.ai) e.ai.nb = 0; R.rescue(e); }
     if (e.lap >= g.lp) { e.fin = Math.max(1, Math.round(rt*1000)); e.wind = []; if (e === me) V().finish(); }
   }
   for (const k of tk.kites) if (k.off > 0) k.off -= dt;

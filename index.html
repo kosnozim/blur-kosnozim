@@ -69,6 +69,7 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
 #top{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center}#tail{background:var(--pan);border-radius:3px;padding:5px 14px;color:var(--dim);white-space:nowrap}#tail b{font:500 22px/1 var(--num);color:var(--amb);margin-left:6px}
 #watch{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:var(--pan);border-radius:4px;padding:6px 8px;pointer-events:auto;white-space:nowrap}#watch .ar{width:36px;height:36px}#watch b{font-weight:500}#bEnd{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);pointer-events:auto}
 #tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#hit{position:fixed;left:0;top:0;pointer-events:none;color:#fff;--c:#ff3b30;white-space:nowrap}#hit>*{position:absolute;left:0;top:0;transform:translate(-50%,-50%)}#hit svg{width:74px;height:74px;color:var(--c);filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 9px var(--c))}#hit b{top:-62px;font:500 34px/1 var(--num);text-shadow:0 0 2px #000,0 2px 6px #000,0 0 16px var(--c)}#hit span{top:-36px;font-weight:500;font-size:15px;text-shadow:0 0 2px #000,0 1px 5px #000}#hit.w{--c:#ffb01f}#hit.b{--c:#5fe0ff}#hit.far svg{display:none}#hit.on svg{animation:mark .22s cubic-bezier(.2,.9,.3,1.3) both}@keyframes mark{from{opacity:0;scale:2.1}}
 .tag{position:absolute;left:0;top:0;display:grid;grid-template-columns:auto auto;gap:1px 6px;align-items:baseline;white-space:nowrap;font-size:14px;line-height:1.15;padding:2px 7px 4px;background:#07090d94;border-radius:3px;transform-origin:50% 100%;will-change:transform}.tag b{font:500 18px/1 var(--num);color:var(--amb)}.tag i{grid-column:1/3;height:3px;background:#ffffff38}.tag u{display:block;height:100%;background:var(--ok)}.tag u.low{background:var(--red)}
 #touch{position:fixed;inset:var(--st) var(--sr) var(--sb) var(--sl);pointer-events:none}#touch button{position:absolute;pointer-events:auto;touch-action:none;width:70px;height:70px;border-radius:50%;border:1px solid #ffffff42;background:#0a0e1480;display:grid;place-items:center;font-size:12.5px}#touch svg{width:26px;height:26px}#touch button.on{background:#ffffff3d}
 #touch [data-k=l]{left:16px;bottom:22px;width:82px;height:82px}#touch [data-k=r]{left:110px;bottom:22px;width:82px;height:82px}#touch [data-k=drift]{right:16px;bottom:22px;width:82px;height:82px}#touch [data-k=brk]{right:110px;bottom:14px}#touch [data-k=use]{right:22px;bottom:116px;border-color:var(--amb);color:var(--amb)}#touch [data-k=bck]{right:104px;bottom:96px;width:60px;height:60px}#touch [data-k=esc]{left:50%;top:6px;margin-left:-20px;width:40px;height:40px;border-color:transparent}
@@ -89,8 +90,8 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
  #map{width:96px;height:96px;right:8px;top:6px}#feed{top:104px;right:10px;font-size:11.5px}#feed div{padding:2px 7px}#feed i{width:14px;height:14px}
  #res>div{padding:14px 10px}#res h2{font-size:40px;padding:0 6px}#rS{padding:0 6px}#res td,#res th{padding:5px 5px;font-size:13.5px}#res th{font-size:11.5px}#res .nm{padding-left:14px}#res .nm i{left:4px}#res .pl{font-size:22px;width:22px}#res table{margin:8px 0 12px}
 }
-.touch #br{right:auto;left:4px;bottom:104px;width:210px}.touch #feed div:nth-last-child(n+5){display:none}.touch #win{bottom:14px;gap:6px}.touch .slot{width:58px;height:58px}.touch #wnw{display:none}.touch #inc{bottom:92px}.touch #top{top:46px}.touch #toast{top:20%}
-@media(orientation:portrait){.touch #win{left:8px;transform:none;bottom:118px}.touch #br{bottom:182px}.touch #inc{bottom:240px}.touch #feed{top:218px}.touch #watch{bottom:236px}.touch #bEnd{bottom:292px}.touch #top{left:8px;top:216px;transform:none;justify-items:start}.touch #fl{width:182px}#touch [data-k=esc]{left:198px;margin:0}}
+.touch #br{right:auto;left:4px;bottom:104px;width:210px}.touch :is(#feed,#fans){display:none}.touch #ord li[hidden]{display:none}.touch .tag{font-size:12px;background:none;padding:0;text-shadow:0 1px 3px #000}.touch .tag b{font-size:14px}.touch .tag i{display:none}.touch #ban{top:15%}.touch #ban b{font-size:clamp(20px,4.6vw,34px)}.touch #ban span{margin-top:4px;font-size:14px}.touch #cnt{top:30%;font-size:96px}.touch #cnt.word{font-size:54px}.touch #warn{top:34%;font-size:24px}.touch #win{bottom:14px;gap:6px}.touch .slot{width:58px;height:58px}.touch #wnw{display:none}.touch #inc{bottom:92px}.touch #top{top:46px}.touch #toast{top:15%;font-size:22px}.touch #hit svg{width:46px;height:46px}.touch #hit b{font-size:22px;top:-42px}.touch #hit span{font-size:12px;top:-24px}
+@media(orientation:portrait){.touch #win{left:8px;transform:none;bottom:118px}.touch #br{bottom:182px}.touch #inc{bottom:240px}.touch :is(#toast,#ban){top:31%}.touch #watch{bottom:236px}.touch #bEnd{bottom:292px}.touch #top{left:8px;top:216px;transform:none;justify-items:start}.touch #fl{width:182px}#touch [data-k=esc]{left:198px;margin:0}}
 /* кино: полосы, неоновые надписи, карточка призёра, медали */
 #bars::before,#bars::after{content:"";position:fixed;left:0;right:0;height:9vh;background:#000;transition:transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}#bars::before{top:0;transform:translateY(-101%)}#bars::after{bottom:0;transform:translateY(101%)}body[data-film="1"] #bars::before,body[data-film="1"] #bars::after{transform:none}body[data-film="1"] #kh{bottom:calc(9vh + 14px)}
 #tl,#ord,#map,#br,#win,#wnw,#feed,#tags{transition:opacity .35s}body[data-film="1"] :is(#tl,#ord,#map,#br,#win,#wnw,#feed,#tags,#touch,#top){opacity:0}
@@ -126,6 +127,7 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
 <body>
 <canvas id="gl"></canvas>
 <div id="tags"></div>
+<div id="hit" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 7l11 11M41 7 30 18M7 41l11-11M41 41 30 30" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg><b></b><span></span></div>
 
 <div id="menu" hidden>
   <section id="sheet">
@@ -190,23 +192,25 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
 <div id="boot"><b>Семь ветров</b><div><i id="bootB"></i></div><span id="bootS">Загружаем ночной город</span></div>
 
 <script src="lib/three.bundle.js"></script>
-<script src="js/core.js"></script>
-<script src="js/rules.js"></script>
-<script src="js/gfx.js"></script>
-<script src="js/icons.js"></script>
-<script src="js/cars.js"></script>
-<script src="js/road.js"></script>
-<script src="js/kit.js"></script>
-<script src="js/world.js"></script>
-<script src="js/fx.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/net.js"></script>
-<script src="js/boom.js"></script>
-<script src="js/show.js"></script>
-<script src="js/names.js"></script>
-<script src="js/gauge.js"></script>
-<script src="js/records.js"></script>
-<script src="js/view.js"></script>
-<script src="js/game.js"></script>
+<script src="js/core.js?v=4"></script>
+<script src="js/rules.js?v=4"></script>
+<script src="js/gfx.js?v=4"></script>
+<script src="js/icons.js?v=4"></script>
+<script src="js/cars.js?v=4"></script>
+<script src="js/road.js?v=4"></script>
+<script src="js/kit.js?v=4"></script>
+<script src="js/course.js?v=4"></script>
+<script src="js/level.js?v=4"></script>
+<script src="js/world.js?v=4"></script>
+<script src="js/fx.js?v=4"></script>
+<script src="js/audio.js?v=4"></script>
+<script src="js/net.js?v=4"></script>
+<script src="js/boom.js?v=4"></script>
+<script src="js/show.js?v=4"></script>
+<script src="js/names.js?v=4"></script>
+<script src="js/gauge.js?v=4"></script>
+<script src="js/records.js?v=4"></script>
+<script src="js/view.js?v=4"></script>
+<script src="js/game.js?v=4"></script>
 </body>
 </html>

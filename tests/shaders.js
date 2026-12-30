@@ -21,7 +21,7 @@ const R=p=>vm.runInThisContext(fs.readFileSync(p,'utf8'),{filename:p});
 const F={gl,canvas,sources,R,check(label){ let bad=0,n=0; const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sv-sh-')); sources.splice(0).forEach((prog,i)=>prog.forEach(([type,src])=>{ const ext=type===REAL.VERTEX_SHADER?'vert':'frag',f=path.join(dir,`p${i}.${ext}`); fs.writeFileSync(f,src.replace(/\baverage\(/g,'sv_average(')); n++; try{cp.execFileSync('glslangValidator',[f],{stdio:'pipe'})}catch(e){bad++; const out=String(e.stdout||'')+String(e.stderr||''); console.log('ОШИБКА',label,f); console.log(out.split('\n').filter(l=>/ERROR/.test(l)).slice(0,6).join('\n'));} })); console.log(label,'шейдеров',n,'ошибок',bad); return bad; }};
 
 const B=path.join(__dirname,'../');F.R(B+'lib/three.bundle.js');const T=global.THREE;
-for(const f of ['core','rules','gfx','icons','cars','road','kit','world','fx','boom']) F.R(B+'js/'+f+'.js');
+for(const f of ['core','rules','gfx','icons','cars','road','kit','course','level','world','fx','boom']) F.R(B+'js/'+f+'.js');
 const SV=global.SV,G=SV.gfx;const cam=new T.PerspectiveCamera();G.init(F.canvas,cam);
 const tex=new T.Texture();for(const k of ['asphalt','concrete','rock','grass','salt','bark'])for(const s of 'ANR')SV.tex[k+s]=tex;for(const k of ['roadM','leaf','smoke','water'])SV.tex[k]=tex;
 (async()=>{await SV.kit.makeSigns();const which=process.argv[2]?[+process.argv[2]]:SV.TRACKS.map((_,i)=>i);let bad=0;
