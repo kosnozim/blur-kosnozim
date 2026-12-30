@@ -201,7 +201,6 @@ SV.step = (e, dt, track, ev) => {
   const nl = vl*Math.exp(-g*dt), cap = Math.sqrt(Math.max(0, vf*vf + vl*vl - nl*nl));
   if (vf > 0 && !stun) vf = Math.min(Math.max(cap, vf), vf + (Math.abs(vl)-Math.abs(nl)) * (e.drift ? c.keep : .2));
   vl = nl;
-  const nfx = Math.sin(e.h), nfz = Math.cos(e.h), k = Math.cos(e.yaw*dt), q = Math.sin(e.yaw*dt);
   // поворот корпуса не поворачивает импульс сам по себе — это делает сцепление
   const wvx = vf*fx + vl*lx, wvz = vf*fz + vl*lz;
   e.vx = wvx; e.vz = wvz;

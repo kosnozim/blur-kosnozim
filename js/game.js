@@ -39,14 +39,23 @@ function onHost(id) { if (id === S.id) { S.g = S.g||R.freshG(S.tk.idx); if (S.ph
 const key = {}, tap = {}, tch = {}, MAP = { KeyW:'up', KeyS:'dn', KeyA:'l', KeyD:'r', ArrowUp:'use', ArrowDown:'bck', ArrowLeft:'prev', ArrowRight:'swap', Space:'drift', KeyE:'use', Enter:'use', KeyF:'bck', KeyQ:'swap', Tab:'swap', KeyX:'toss', Digit1:'s1', Digit2:'s2', Digit3:'s3', KeyC:'back', KeyR:'res', KeyH:'horn', KeyM:'mute', Escape:'esc' };
 addEventListener('keydown', e => { const k = MAP[e.code]; if (!k || S.phase !== 'race') return; if (e.target.closest && e.target.closest('#pause') && k !== 'esc') return; e.preventDefault(); if (!e.repeat) tap[k] = 1; key[k] = 1; });
 addEventListener('keyup', e => { const k = MAP[e.code]; if (k) key[k] = 0; }); addEventListener('blur', () => { for (const k in key) key[k] = 0; });
-document.querySelectorAll('#touch button').forEach(b => { const k = b.dataset.k, set = v => e => { e.preventDefault(); tch[k] = v; if (v) tap[k] = 1; b.classList.toggle('on', !!v); if (v && b.setPointerCapture) b.setPointerCapture(e.pointerId); }; b.addEventListener('pointerdown', set(1)); for (const n of ['pointerup','pointercancel']) b.addEventListener(n, set(0)); });
+document.querySelectorAll('#touch button').forEach(b => { const k = b.dataset.k; if (k === 'l' || k === 'r') return; const set = v => e => { e.preventDefault(); tch[k] = v; if (v) tap[k] = 1; b.classList.toggle('on', !!v); if (v && b.setPointerCapture) b.setPointerCapture(e.pointerId); }; b.addEventListener('pointerdown', set(1)); for (const n of ['pointerup','pointercancel']) b.addEventListener(n, set(0)); });
+// руль: палец можно вести с «влево» на «вправо» и обратно, не отрывая от экрана
+{ const fing = new Map(), sb = k => document.querySelector(`#touch [data-k=${k}]`), held = k => [...fing.values()].includes(k), put = (k, v) => { tch[k] = v; sb(k).classList.toggle('on', !!v); };
+  for (const k of ['l','r']) { const b = sb(k);
+    b.addEventListener('pointerdown', e => { e.preventDefault(); fing.set(e.pointerId, k); put(k, 1); tap[k] = 1; if (b.setPointerCapture) b.setPointerCapture(e.pointerId); });
+    b.addEventListener('pointermove', e => { const was = fing.get(e.pointerId); if (!was) return; const o = document.elementFromPoint(e.clientX, e.clientY), q = o && o.closest ? o.closest('#touch button') : null, n = q && q.dataset.k; if (n !== 'l' && n !== 'r' || n === was) return; fing.set(e.pointerId, n); if (!held(was)) put(was, 0); put(n, 1); });
+    for (const ev of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(ev, e => { const was = fing.get(e.pointerId); if (!was) return; fing.delete(e.pointerId); if (!held(was)) put(was, 0); }); } }
 // слоты: касание выбирает, долгое касание выбрасывает
 [...$('win').children].forEach((q, i) => { let tm = 0; q.addEventListener('pointerdown', e => { e.preventDefault(); clearTimeout(tm); tm = setTimeout(() => { tm = 0; if (S.me && S.me.wind[i]) { S.me.sel = i; tap.toss = 1; } }, 450); }); q.addEventListener('pointerup', () => { if (tm) { clearTimeout(tm); tm = 0; tap['s'+(i+1)] = 1; } }); q.addEventListener('pointercancel', () => clearTimeout(tm)); q.addEventListener('contextmenu', e => e.preventDefault()); });
 let padWas = {}; const pad = () => { const p = navigator.getGamepads ? [...navigator.getGamepads()].find(q => q && q.connected) : null; if (!p) return null; const B = i => p.buttons[i] ? p.buttons[i].value : 0; return { ax: p.axes[0]||0, B, edge: i => { const v = B(i) > .5, w = v && !padWas[i]; padWas[i] = v; return w; } }; };
 const input = { jump: false, drive(e) {
+  if (S.pause) { Object.assign(e.ctl, { st: 0, thr: 0, brk: 0, drift: false, use: 0 }); return; }
   const u = e.ctl, p = pad(); let st = (key.r||tch.r ? 1 : 0)-(key.l||tch.l ? 1 : 0), thr = key.up || (isTouch && !tch.brk) ? 1 : 0, brk = key.dn||tch.brk ? 1 : 0, dr = !!(key.drift||tch.drift), us = tap.bck ? -1 : tap.use ? 1 : 0;
-  if (p) { if (Math.abs(p.ax) > .14) st = p.ax; if (p.B(14) > .5) st = -1; if (p.B(15) > .5) st = 1; thr = Math.max(thr, p.B(7)); brk = Math.max(brk, p.B(6)); dr = dr || p.B(0) > .5; if (p.edge(2)) us = 1; if (p.edge(1)) us = -1; if (p.edge(3) || p.edge(5)) tap.swap = 1; if (p.edge(13)) tap.toss = 1; if (p.edge(8)) tap.res = 1; if (p.edge(9)) tap.esc = 1; }
+  if (p) { if (Math.abs(p.ax) > .14) st = p.ax; if (p.B(14) > .5) st = -1; if (p.B(15) > .5) st = 1; thr = Math.max(thr, p.B(7)); brk = Math.max(brk, p.B(6)); dr = dr || p.B(0) > .5; if (p.edge(2)) us = 1; if (p.edge(1)) us = -1; if (p.edge(3) || p.edge(5)) tap.swap = 1; if (p.edge(13)) tap.toss = 1; if (p.edge(8)) tap.res = 1; }
   Object.assign(u, { st, thr, brk, drift: dr, use: us }); for (const i of [1,2,3]) if (tap['s'+i]) R.pickSlot(e, i-1); { const n = e.wind.length; if (n > 1 && tap.swap) R.pickSlot(e, (e.sel+1)%n); if (n > 1 && tap.prev) R.pickSlot(e, (e.sel+n-1)%n); } if (tap.toss) R.toss(e); if (tap.horn) R.emit('q', e.id); if (tap.res && !(e.wreck > 0)) R.rescue(e);
+  // на телефоне нет кнопки «на дорогу»: застрял или едешь не туда — машину ставит на трассу сама игра
+  if (isTouch && !(e.wreck > 0) && (e.wrong > 3 || e.stuck > 2.5)) R.rescue(e);
 } };
 
 /* ---------- итоги ---------- */
@@ -98,7 +107,7 @@ if (!opt.snd) { SV.audio.toggle(); $('pSnd').textContent = 'Включить з�
 /* ---------- цикл ---------- */
 let last = now();
 function logic(raw) {
-  if (S.phase === 'race') { if (tap.esc) setPause(!S.pause); if (tap.mute) mute(); if (S.me && S.me.fin) { if (tap.l || tap.prev) V.spec(-1); if (tap.r || tap.swap) V.spec(1); } V.cam.back = key.back; input.jump = tap.up || (isTouch && tap.use) || (tap.pad = 0);
+  if (S.phase === 'race') { const gp = pad(); if (gp && gp.edge(9)) tap.esc = 1; if (tap.esc) setPause(!S.pause); if (tap.mute) mute(); if (S.me && S.me.fin) { if (tap.l || tap.prev) V.spec(-1); if (tap.r || tap.swap) V.spec(1); } V.cam.back = key.back; input.jump = tap.up || (isTouch && tap.use) || (tap.pad = 0);
     // кадры могут проседать: время гонки при этом не отстаёт от остальных
     if (!(S.solo && S.pause)) for (let left = Math.min(.6, raw); left > 1e-4 && S.phase === 'race'; left -= .1) { S.lag = Math.max(0, left-.1); R.race(Math.min(.1, left), input); for (const k in tap) delete tap[k]; } S.lag = 0; }
   else if (S.phase === 'res') R.idle(Math.min(.1, raw)); else if (S.phase === 'lobby' && S.net && isHost() && S.g.ph === 'lobby') { const r = roster(); if (r.every(p => p.rd)) startRace(); }
@@ -108,6 +117,10 @@ function frame() { requestAnimationFrame(frame); const t = now(), raw = t-last; 
 // вкладка свёрнута: гонка не должна замирать у остальных, тикаем из воркера
 try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'], { type: 'text/javascript' }))); w.onmessage = () => { if (!document.hidden || !S.net) return; const t = now(), raw = t-last; last = t; if (raw > 0) logic(raw); }; } catch (e) { /* без воркера просто замрём */ }
 addEventListener('pagehide', () => { if (S.net) S.net.leave(); });
+// одиночная гонка: свернули вкладку или заблокировали телефон — ставим паузу, иначе часы гонки уйдут вперёд без машин
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S.phase === 'race' && S.solo && !S.pause) setPause(true); } else SV.audio.wake(); });
+// iPhone глушит звук после блокировки экрана: оживляем его при первом касании или нажатии
+for (const n of ['pointerdown','keydown','touchend']) addEventListener(n, () => SV.audio.init(), { capture: true, passive: true });
 $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); say('Видеокарта сбросила картинку. Обновите страницу.'); });
 V.results = results;
 
