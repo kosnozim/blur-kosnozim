@@ -103,7 +103,7 @@ function party(dt) {
 const pu = X.pu = { f: 0, ca: 0, hurt: 0, c: C('#fff'), grey: 0 };
 X.punch = (k, col, len) => { if (X.still) k *= .35; pu.f = Math.max(pu.f, k); pu.ca = Math.max(pu.ca, k*1.2); pu.d = 1/(len||.45); pu.c.copy(col&&col.isColor ? col : C(col||'#ffffff')).lerp(C('#fff'), .35); };
 X.hurt = k => { pu.hurt = Math.min(1, pu.hurt+k); };
-X.lens = (dt, o) => { pu.f = Math.max(0, pu.f-dt*(pu.d||2)); pu.ca = Math.max(0, pu.ca-dt*2); pu.hurt = Math.max(0, pu.hurt-dt*.9); pu.grey = lerp(pu.grey, o.wreck ? 1 : 0, 1-Math.exp(-dt*4)); return { flash: pu.f*pu.f*1.1, flashC: pu.c, sky: X.sky||0, ca: pu.ca+(o.boost ? .5 : 0), hurt: Math.max(pu.hurt, o.low||0), grey: pu.grey }; };
+X.lens = (dt, o) => { pu.f = Math.max(0, pu.f-dt*(pu.d||2)); pu.ca = Math.max(0, pu.ca-dt*2); pu.hurt = Math.max(0, pu.hurt-dt*.9); pu.grey = lerp(pu.grey, o.wreck ? 1 : 0, 1-Math.exp(-dt*4)); return { flash: pu.f*pu.f*1.1, flashC: pu.c, sky: X.sky||0, ca: pu.ca+(o.boost ? .15 : 0), hurt: Math.max(pu.hurt, o.low||0), grey: pu.grey }; };
 
 /* ---------- пьедестал: машины победителей падают на ступени по очереди ---------- */
 const DUR = [2.9, 2.1, 2.1], HS = [1.5, 1.0, .62], DS = [0, 5.1, -5.1];

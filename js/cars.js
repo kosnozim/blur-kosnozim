@@ -11,6 +11,8 @@ const F = {
   color_fragment: `svK=floor(vAux.w*8.+.5); svP0=step(.5,svK)*step(svK,1.5); svAO=clamp(vAux.x*1.08,0.,1.); diffuseColor.rgb=mix(vColor.rgb,uPaint,svP0); svLit=vO.x>0.&&uDmg>.42?step(.86,svN(vec2(uT*11.,3.)))*.6:1.;
    { float a=svN(vO.zy*2.1+vO.x*1.3)*.55+svN(vO.zx*5.3+vO.y*4.)*.28+svN(vec2(vO.z*2.,(vO.y+vO.x*.6)*46.))*.17; svSc=step(.02,uDmg)*smoothstep(.80-.42*uDmg,.86-.40*uDmg,a); float so=uDmg*uDmg*smoothstep(.35,.75,svN(vO.zx*1.3+7.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.08,.078)+.07*svN(vO.zy*30.),svSc*svP0); diffuseColor.rgb*=1.-.75*so; }
    if(svK>5.5&&svK<6.5){ vec2 q=floor(vec2(vO.x+vO.y,vO.z+vO.y)*70.); diffuseColor.rgb*=.75+.6*mod(q.x+q.y,2.); }
+   // решётки — чёрные соты: вдали сливаются в ровный тёмный цвет, поэтому не рябят
+   if(svK>7.5){ vec3 gn=abs(cross(dFdx(vO),dFdy(vO))); vec2 q=(gn.x>max(gn.y,gn.z)?vO.zy:gn.y>gn.z?vO.xz:vO.xy)*44.,fq=fwidth(q); q.x*=1.1547; q.y+=.5*mod(floor(q.x),2.); q=abs(fract(q)-.5); float hx=abs(max(q.x*1.5+q.y,q.y*2.)-1.); diffuseColor.rgb=mix(vec3(.010),mix(vec3(.045),vec3(.0015),smoothstep(.10,.24,hx)),smoothstep(.6,.2,max(fq.x,fq.y))); }
    // металлик темнеет к краю силуэта, как настоящая краска с алюминиевой пудрой
    if(svP0>.5){ float nv=abs(dot(normalize(vNormal),normalize(vViewPosition))); diffuseColor.rgb*=mix(.56,1.07,nv); }
    // зимой на крыше, капоте и багажнике лежит снег
@@ -18,10 +20,10 @@ const F = {
   roughnessmap_fragment: 'float roughnessFactor=max(uMinR,vAux.y); if(svP0>.5) roughnessFactor=mix(uFlake.y,.62,max(svSc,uDmg*.35)); roughnessFactor=mix(roughnessFactor,.8,svSnow);',
   metalnessmap_fragment: 'float metalnessFactor=mix(vAux.z,uFlake.x,svP0);',
   // металлик: мелкие хлопья чуть качают нормаль под лаком, вблизи они искрят
-  normal_fragment_maps: 'if(svP0>.5){ float fd=smoothstep(16.,4.,length(vViewPosition)); normal=normalize(normal+svR3(floor(vO*420.))*.05*fd); }\nsvDn=nonPerturbedNormal; if(uWet>.01&&svP0>.5&&uDmg<.8){ vec3 fq=fwidth(vO); float fd=smoothstep(.0085,.0025,max(fq.x,max(fq.y,fq.z))); if(fd>.01){ float hh=0.; for(int k=0;k<2;k++){ vec3 p=vO*(k==0?62.:118.)+float(k)*5.3,c=floor(p),o=svR3(c+.5); vec3 d=fract(p)-.5-o*.5; float r=length(d)/(.16+.24*fract(o.x*7.3+.5)); hh+=sqrt(max(0.,1.-r*r))*step(.62,fract(o.y*5.1+.5))*(k==0?.0036:.0018); } vec3 sp=-vViewPosition,sx=dFdx(sp),sy=dFdy(sp),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1); vec3 g=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2); svDn=normalize(abs(dt)*svDn-g*.75*fd*uWet); normal=normalize(abs(dt)*normal-g*.5*fd*uWet); } }',
+  normal_fragment_maps: 'if(svP0>.5){ vec3 fw=fwidth(vO); float fd=smoothstep(.0048,.0012,max(fw.x,max(fw.y,fw.z))); if(fd>.01) normal=normalize(normal+svR3(floor(vO*420.))*.05*fd); }\nsvDn=nonPerturbedNormal; if(uWet>.01&&svP0>.5&&uDmg<.8){ vec3 fq=fwidth(vO); float fd=smoothstep(.0046,.0016,max(fq.x,max(fq.y,fq.z))); if(fd>.01){ float hh=0.; for(int k=0;k<2;k++){ vec3 p=vO*(k==0?62.:118.)+float(k)*5.3,c=floor(p),o=svR3(c+.5); vec3 d=fract(p)-.5-o*.5; float r=length(d)/(.16+.24*fract(o.x*7.3+.5)); hh+=sqrt(max(0.,1.-r*r))*step(.62,fract(o.y*5.1+.5))*(k==0?.0036:.0018); } vec3 sp=-vViewPosition,sx=dFdx(sp),sy=dFdy(sp),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1); vec3 g=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2); svDn=normalize(abs(dt)*svDn-g*.75*fd*uWet); normal=normalize(abs(dt)*normal-g*.5*fd*uWet); } }',
   // лак чуть волнистый («апельсиновая корка»): блики вблизи живые, а не зеркальные
-  clearcoat_normal_fragment_begin: 'vec3 clearcoatNormal=svDn; if(svP0>.5){ float op=smoothstep(14.,2.5,length(vViewPosition)); clearcoatNormal=normalize(svDn+(vec3(svN(vO.xy*34.),svN(vO.yz*34.+3.),svN(vO.zx*34.+7.))-.5)*.03*op); }',
-  emissivemap_fragment: `if(svK>1.5&&svK<5.5){ if(svK<2.5) totalEmissiveRadiance=vec3(1.,.97,.92)*(.05+uLamp.x*13.*svLit); else if(svK<3.5) totalEmissiveRadiance=vec3(.82,.92,1.)*(.05+uLamp.x*5.*svLit); else if(svK<4.5) totalEmissiveRadiance=vec3(1.,.025,.012)*(.08+uLamp.y*2.4+uLamp.z*4.); else totalEmissiveRadiance=vec3(1.,.02,.01)*(.05+uLamp.y*.35+uLamp.z*11.); diffuseColor.rgb*=.4; }`,
+  clearcoat_normal_fragment_begin: 'vec3 clearcoatNormal=svDn; if(svP0>.5){ float op=smoothstep(9.,2.,length(vViewPosition))*.45; clearcoatNormal=normalize(svDn+(vec3(svN(vO.xy*34.),svN(vO.yz*34.+3.),svN(vO.zx*34.+7.))-.5)*.03*op); }',
+  emissivemap_fragment: `if(svK>1.5&&svK<5.5){ if(svK<2.5) totalEmissiveRadiance=vec3(1.,.97,.92)*(.05+uLamp.x*13.*svLit); else if(svK<3.5) totalEmissiveRadiance=vec3(.82,.92,1.)*(.05+uLamp.x*5.*svLit); else { vec3 lq=fwidth(vO)*80.; vec2 lc=fract(vO.xy*80.)-.5; float lk=mix(1.,1.45*smoothstep(.55,.12,length(lc)),smoothstep(1.2,.35,max(lq.x,lq.y))); totalEmissiveRadiance=(svK<4.5?vec3(1.,.014,.008)*(.06+uLamp.y*mix(1.,1.9,uNight)+uLamp.z*3.6):vec3(1.,.014,.008)*(.04+uLamp.y*.22+uLamp.z*10.))*lk; } diffuseColor.rgb*=.4; }`,
   lights_physical_fragment: '#include <lights_physical_fragment>\nmaterial.clearcoat*=svP0*(1.-.9*svSc)*(1.-.35*uDmg)*(1.-svSnow); material.clearcoatRoughness=.045;',
   aomap_fragment: '',
 };
@@ -46,6 +48,8 @@ SV.makeCar = (car, color) => {
     const wm = wheelMat(), a = mesh(P[n]||P.front, wm), b = mesh(P[n+'_1']||P.front_1, wm, true), c = mesh(P[n+'_cal']||P.front_cal, wm); a.layers.set(0); q.add(a, b); side.add(q, c); p.add(side); root.add(p); wheels.push({ p, q, a, b, s, front: !i, r: I.r[i], y: I.r[i], z, sus: 0 }); }));
   const bb = P.body.g.boundingBox || (P.body.g.computeBoundingBox(), P.body.g.boundingBox), b2 = bb.clone().applyMatrix4(P.body.m);
   root.userData = { body, wheels, hi, lo, sh, mat, lamp: mat.userData.uni.uLamp.value, spinA: 0, roll: 0, pitch: 0, sy: 0, sv: 0, lod: -1, info: I, half: [(b2.max.x-b2.min.x)/2-.12, (b2.max.z-b2.min.z)/2-.1], front: b2.max.z, rear: b2.min.z };
+  // выхлопные трубы нужны огню турбо; у машины без труб берём два места под бампером
+  if (!I.ex) I.ex = [1,-1].map(s => [s*.5, .36, b2.min.z+.05, .045]);
   if (G.tier) { const b = beam(b2.max.z, (b2.max.x-b2.min.x)/2-.12); body.add(b); root.userData.beam = b; }
   SV.carLod(root, 0); return root;
 };

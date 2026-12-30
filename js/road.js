@@ -39,10 +39,11 @@ const F = {
   al=mix(al,vec3(.55,.54,.5),ln*.82);
   // сырость: темнее в колеях и у обочины, чуть глаже сухого асфальта, но не зеркало
   float rut=exp(-pow((ad-W*.36)/(W*.11),2.))*.05,lvl=ms.b*.42+big*.62+rut+smoothstep(W-2.2,W+.2,ad)*.11*(1.-smoothstep(W+.4,W+3.,ad))-ln*.02+crk*.05;
-  rPud=smoothstep(-.015,.055,lvl-uRd.w-hgt*.055); float film=smoothstep(-.16,.02,lvl-uRd.w);
-  al*=mix(.66,.42,max(film,.35)); al=mix(al,al*.55,rPud);
+  rPud=smoothstep(-.03,.075,lvl-uRd.w-hgt*.030); float film=smoothstep(-.16,.02,lvl-uRd.w);
+  // под дневным солнцем сухой асфальт светло-серый, ночью и в сырость тёмный
+  float dry=smoothstep(.9,1.25,uRd.w); al*=mix(mix(.66,.42,max(film,.35)),1.12,dry); al=mix(al,vec3(dot(al,vec3(.3,.55,.15)))*vec3(1.,1.005,1.03),.55*dry*(1.-kb)*(1.-ln)); al=mix(al,al*.55,rPud);
   rRo=clamp(mix(mix(.74,.56,film)+(rr.g-.75)*.35-rub*.06-tar*.14,.42,rPud),.34,.95); rRo=mix(rRo,min(rRo+.12,.9),sh*uRd.z*(1.-rPud));
-  float nk=mix(1.,.35,rPud)*smoothstep(120.,8.,cd); rN=normalize(vec3(n1.x*nk,1.,-n1.y*nk));
+  float nk=mix(.80,.16,rPud)*smoothstep(120.,8.,cd); rN=normalize(vec3(n1.x*nk,1.,-n1.y*nk));
   // контакт с машинами: мягкая тень днища, плотная под колёсами и тень от ближайшего фонаря
   rOcc=1.; rLsh=1.; for(int i=0;i<8;i++){ if(i>=uCn) break; vec4 A=uCA[i],B=uCB[i]; vec2 q=P-A.xy; if(dot(q,q)>90.) continue; vec2 p=vec2(q.x*A.w-q.y*A.z,q.x*A.z+q.y*A.w),b=abs(p)-B.xy; float up=1./(1.+B.z*5.); float d=length(max(b+.18,0.)); rOcc*=1.-.93*exp(-d*d*(9.*up+1.))*up;
    vec2 w=abs(p)-vec2(B.x-.12,B.w); rOcc*=1.-.75*exp(-dot(w,w)*vec2(16.,9.).x)*up; vec2 o=uCL[i].xy; vec2 qs=q-o*.5; p=vec2(qs.x*A.w-qs.y*A.z,qs.x*A.z+qs.y*A.w); vec2 oo=abs(vec2(o.x*A.w-o.y*A.z,o.x*A.z+o.y*A.w))*.5; d=length(max(abs(p)-B.xy-oo+.35,0.)); rLsh*=1.-uCL[i].z*(1.-smoothstep(0.,.9+B.z*.4,d)); }

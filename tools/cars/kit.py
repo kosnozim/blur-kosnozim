@@ -12,7 +12,7 @@ MATS = {
  'rim': dict(c=(.42,.43,.45), m=1, r=.24), 'chrome': dict(c=(.75,.76,.78), m=1, r=.1), 'disc': dict(c=(.36,.35,.34), m=1, r=.33), 'caliper': dict(c=(.6,.05,.02), m=.2, r=.35),
  'interior': dict(c=(.018,.018,.02), m=0, r=.85), 'seat': dict(c=(.035,.03,.03), m=0, r=.7), 'lens': dict(c=(.03,.032,.036), m=.1, r=.05), 'carbon': dict(c=(.018,.018,.02), m=.3, r=.3),
  'head': dict(c=(1,1,1), m=0, r=.3, e=(1,.95,.86), es=6), 'drl': dict(c=(1,1,1), m=0, r=.3, e=(.85,.93,1), es=5), 'tail': dict(c=(.3,0,0), m=0, r=.3, e=(1,.02,.015), es=2.2), 'brake': dict(c=(.25,0,0), m=0, r=.25, e=(1,.02,.01), es=.35),
- 'amber': dict(c=(.4,.13,.01), m=0, r=.3), 'plate': dict(c=(.7,.7,.68), m=0, r=.5), 'mirror': dict(c=(.8,.8,.8), m=1, r=.03) }
+ 'rimb': dict(c=(.035,.036,.04), m=.85, r=.30), 'rimg': dict(c=(.40,.25,.09), m=1, r=.30), 'amber': dict(c=(.4,.13,.01), m=0, r=.3), 'plate': dict(c=(.7,.7,.68), m=0, r=.5), 'ink': dict(c=(.02,.02,.03), m=0, r=.6), 'refl': dict(c=(.30,.008,.006), m=0, r=.18), 'mesh': dict(c=(.016,.016,.018), m=.2, r=.55), 'mirror': dict(c=(.8,.8,.8), m=1, r=.03) }
 def mat(n):
     m = bpy.data.materials.get(n)
     if m: return m
@@ -43,20 +43,22 @@ def cv(pts):
         i = max(k for k in range(n-1) if xs[k] <= x); t = (x-xs[i])/h[i]; t2, t3 = t*t, t*t*t
         return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h[i]*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h[i]*m[i+1]
     return f
-NV = 11; NS = 14
+NV = 12; NS = 14
+# в описаниях машин ряды сечения считаются без плечевого (их 11), J переводит номер в настоящий
+J = lambda j: j if j <= 4 else j+1
 def body(c, lvl=3):
     zl, zu = c['zl'], c['zu']; f = {k: cv(v) for k, v in c['cv'].items()}; wz = c['ax']; P = []
     for i in range(NS):
-        a, b = zl[i], zu[i]; row = [None]*NV; bul = sum(math.exp(-((a-w)/.36)**2) for w in wz)
+        a, b = zl[i], zu[i]; row = [None]*11; bul = sum(math.exp(-((a-w)/.36)**2) for w in wz)
         X = f['midX'](a)+c.get('bulge', .03)*bul; sx, sy = f['sillX'](a), f['sillY'](a); my = f['midY'](a); bx, by = f['beltX'](a)+c.get('bulge', .03)*.7*bul, f['beltY'](a)+c.get('hump', .02)*bul
-        row[0] = (0, sy+.0, a); row[1] = (sx*.8, sy, a); row[2] = (sx, sy+.05, a); row[3] = (lerp(sx, X, .72), lerp(sy, my, .5), a); row[4] = (X, my, a); row[5] = (bx, by, lerp(a, b, .4))
+        row[0] = (0, sy+.0, a); row[1] = (sx*.8, sy, a); row[2] = (sx, sy+.05, a); row[3] = (lerp(sx, X, c.get('low', .62)), lerp(sy, my, .5), a); row[4] = (X, my, a); row[5] = (bx, by, lerp(a, b, .4))
         top = f['topY'](b); cab = 2 <= i <= 9
         if cab:
             wx, wy = f['winX'](b), f['winY'](b); rx = f['roofX'](b); k = {2: .0, 9: .0}.get(i, 1)
             ry = top-c.get('crown', .045)
-            row[6] = (wx, wy, b); row[7] = (lerp(wx, rx, .86), lerp(wy, ry, .86), b); row[8] = (rx, ry, b); row[9] = (rx*.55, top-c.get('crown', .045)*.28, b); row[10] = (0, top, b)
+            row[6] = (wx, wy, b); dl = c.get('dlo', .95); row[7] = (lerp(wx, rx, dl), lerp(wy, ry, dl), b); row[8] = (rx, ry, b); row[9] = (rx*.55, top-c.get('crown', .045)*.28, b); row[10] = (0, top, b)
             if i in (2, 9):
-                for j, q in ((6, 1), (7, .9), (8, .8), (9, .45), (10, 0)): row[j] = (wx*q, lerp(top, wy, q**2.2), b+(c.get('cowl', .10) if i == 9 else -c.get('rcowl', .05))*-(q**2))
+                for j, q in ((6, 1), (7, .965), (8, c.get('pq', .90)), (9, .5), (10, 0)): row[j] = (wx*q, lerp(top, wy, q**2.2), b+(c.get('cowl', .10) if i == 9 else -c.get('rcowl', .05))*-(q**2))
         else:
             for j, q in ((6, .9), (7, .76), (8, .58), (9, .31), (10, 0)):
                 hx = bx*q; hy = lerp(top, by, max(0, (q-.0)/.95)**c.get('hp', 2.6)); row[j] = (hx, hy, b)
@@ -64,6 +66,9 @@ def body(c, lvl=3):
         bow = c['bowF'] if i >= 11 else c['bowR'] if i <= 2 else 0; wt = {13: 1, 12: .75, 11: .22, 0: 1, 1: .75, 2: .15}.get(i, 0); s = -1 if i >= 11 else 1
         row = [(x, y, z+s*bow*wt*(abs(x)/.9)**2.4) for x, y, z in row]; P.append(row)
     if 'tweak' in c: c['tweak'](P)
+    # плечо: под подоконной линией борт чуть поджат, поэтому по нему тянется длинный блик, как на штампованной двери
+    st, sd = c.get('sh', (.70, .010))
+    for i in range(NS): (x4, y4, z4), (x5, y5, z5) = P[i][4], P[i][5]; k = {0: .2, 1: .6, 12: .6, 13: .2}.get(i, 1); P[i].insert(5, (lerp(x4, x5, st)-sd*k, lerp(y4, y5, st), lerp(z4, z5, st)))
     verts, idx = [], {}
     for i in range(NS):
         for j in range(NV):
@@ -72,33 +77,32 @@ def body(c, lvl=3):
                 idx[i, j, s] = len(verts); verts.append(B(P[i][j][0]*s, P[i][j][1], P[i][j][2]))
     ML = ['paint', 'glass', 'trim', 'plastic', 'gap']; faces, fm = [], []
     def glass(i, j):
-        if j == 6: return (i in c.get('sideWin', (3, 4, 6, 7, 8)))
-        if j in (8, 9): return i == 8 or i in c.get('rearWin', (2, 3))
+        if j == J(6): return (i in c.get('sideWin', (3, 4, 6, 7, 8)))
+        if j in (J(8), J(9)): return i == 8 or i in c.get('rearWin', (2, 3))
         return False
     for i in range(NS-1):
         for j in range(NV-1):
             for s in (1, -1):
                 q = [idx[i, j, s], idx[i+1, j, s], idx[i+1, j+1, s], idx[i, j+1, s]]
                 if s == 1: q.reverse()
-                m = 1 if glass(i, j) else 3 if j <= 1 else 2 if (j == 6 and i == 5) else 0
+                m = 1 if glass(i, j) else 3 if j <= 1 else 2 if (j == J(6) and i == c.get('pillar', 5)) else 0
                 faces.append(q); fm.append(m)
     for i, fl in ((0, 1), (NS-1, -1)):
         for s in (1, -1):
             for a in range(5):
-                q = [idx[i, a, s], idx[i, a+1, s], idx[i, 9-a, s], idx[i, 10-a, s]]
-                if a == 4: q = [idx[i, 4, s], idx[i, 5, s], idx[i, 6, s]]
+                q = [idx[i, a, s], idx[i, a+1, s], idx[i, NV-2-a, s], idx[i, NV-1-a, s]]
                 if s*fl == 1: q.reverse()
                 faces.append(q); fm.append(0)
     o = obj('body', verts, faces, ML, fm); me = o.data
     cr = me.attributes.new('crease_edge', 'FLOAT', 'EDGE'); inv = {}
     for (i, j, s), k in idx.items(): inv.setdefault(k, (i, j, s))
-    seams = set(); G = c['gaps']; C = c.get('crease', {})
+    seams = set(); G = [(k, J(v), lo, hi) if k == 'h' else (k, v, J(lo), J(hi)) for k, v, lo, hi in c['gaps']]; C = {J(k): v for k, v in c.get('crease', {}).items()}; C[5] = c.get('shc', .45); rail = c.get('rail', .45)
     for e in me.edges:
         a, b = inv[e.vertices[0]], inv[e.vertices[1]]; i0, i1 = sorted((a[0], b[0])); j0, j1 = sorted((a[1], b[1])); w = 0
-        if i0 != i1 and j0 == j1: w = C.get(j0, 0); g = any(k == 'h' and v == j0 and lo <= i0 and i1 <= hi for k, v, lo, hi in G)
+        if i0 != i1 and j0 == j1: w = C.get(j0, 0); w = max(w, rail) if j0 in (J(7), J(8)) and 2 <= i0 and i1 <= 9 else w; g = any(k == 'h' and v == j0 and lo <= i0 and i1 <= hi for k, v, lo, hi in G)
         elif i0 == i1 and j1-j0 == 1: w = c.get('creaseS', {}).get(i0, 0); g = any(k == 'v' and v == i0 and lo <= j0 and j1 <= hi for k, v, lo, hi in G)
         else: g = False
-        if 6 <= j0 and 2 <= i0 and i1 <= 9 and i0 == i1 and i0 in (2, 9): w = max(w, .5)
+        if J(6) <= j0 and 2 <= i0 and i1 <= 9 and i0 == i1 and i0 in (2, 9): w = max(w, .5)
         cr.data[e.index].value = w; e.use_seam = g
     m = o.modifiers.new('s', 'SUBSURF'); m.levels = m.render_levels = lvl; m.subdivision_type = 'CATMULL_CLARK'; apply(o); return o
 def lerp(a, b, t): return a+(b-a)*t
@@ -151,6 +155,7 @@ class Proj:
         h = s.t.ray_cast(p, r); return (h[0], h[1]) if h[0] else (None, None)
     def patch(s, name, outline, d, m, off=.003, n=14, mirror=True, rim=.0, round_=0):
         # outline: четыре стороны как два края-ломаных [нижний, верхний]
+        if m == 'gap' and name in ('gr','lo','gi','gc','mesh','in','in2','bf'): m = 'mesh'   # решётки и заборники забраны сотами
         lo, hi = (cv2(outline[0]), cv2(outline[1])); vs, fs = [], []; out = []
         for sg in ((1, -1) if mirror else (1,)):
             vs, fs, ok = [], [], True; mm = max(2, n//3)
@@ -171,6 +176,26 @@ class Proj:
                 for v in (x for x in r['geom'] if isinstance(x, bmesh.types.BMVert)): v.co -= want*rim
             bm.to_mesh(o.data); bm.free(); out.append(o)
         return out
+def line(p, name, pts, d, m, w=.010, off=.004, n=24, mirror=True, rim=0):
+    # полоса ширины w вдоль ломаной: лючок, выштамповка, нить света
+    lo, hi = [], []
+    for i, (u, v) in enumerate(pts):
+        a, b = pts[max(0, i-1)], pts[min(len(pts)-1, i+1)]; l = math.dist(a, b) or 1; nx, ny = -(b[1]-a[1])/l*w/2, (b[0]-a[0])/l*w/2; lo.append((u-nx, v-ny)); hi.append((u+nx, v+ny))
+    return p.patch(name, [lo, hi], d, m, off, n, mirror, rim)
+def seam(p, *pts, d='r', w=.0055, n=60): return line(p, 'sm', list(pts), d, 'gap', w, .0018, n, mirror=False)
+def refl(p, x0, x1, y, h=.024, d='r'): return p.patch('rx', [[(x0,y),(x1,y)], [(x0,y+h),(x1,y+h)]], d, 'refl', .006, 6, rim=.01)
+def plate(p, y, txt, w=.50, h=.108, d='r', off=.012):
+    # номер: рамка, белое поле и буквы, выложенные по форме кузова
+    q = lambda e, m, k: p.patch('pl', [[(-w/2-e,y-e),(w/2+e,y-e)], [(-w/2-e,y+h+e),(w/2+e,y+h+e)]], d, m, k, 10, mirror=False, rim=.02 if e else 0)
+    o = q(.012, 'trim', off)+q(0, 'plate', off+.004); cu = bpy.data.curves.new('t', 'FONT'); cu.body = txt; cu.size = .12; cu.resolution_u = 2; to = link(bpy.data.objects.new('t', cu)); bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(to.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(to); X = [v.co.x for v in me.vertices]; Y = [v.co.y for v in me.vertices]; k = min(w*.88/(max(X)-min(X)), h*.66/(max(Y)-min(Y))); cx, cy = (max(X)+min(X))/2, (max(Y)+min(Y))/2; s = -1 if d == 'r' else 1; vs = []
+    for v in me.vertices: a, nn = p.hit(s*(v.co.x-cx)*k, y+h/2+(v.co.y-cy)*k, d); vs.append(a+nn*(off+.0065))
+    t = obj('tx', vs, [list(f.vertices) for f in me.polygons], 'ink'); bm = bmesh.new(); bm.from_mesh(t.data); bm.normal_update()
+    if sum(f.normal.y*f.calc_area() for f in bm.faces)*(1 if d == 'r' else -1) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(t.data); bm.free(); return o+[t]
+def flap(p, z, y, r=.062):
+    # лючок бака: скруглённый квадрат
+    q = [(z+math.copysign(abs(math.cos(a))**.6, math.cos(a))*r, y+math.copysign(abs(math.sin(a))**.6, math.sin(a))*r) for a in (2*math.pi*k/24 for k in range(25))]; return line(p, 'fl', q, 'l', 'gap', .0045, .0015, 48, mirror=False)
 def ringp(pr, x, y, r0, r1, d, m, off=.006, n=36, flat=None, mirror=True, rim=.0, sy=1, name='rg'):
     # круг или кольцо на кузове: по поверхности, либо плоско, если задан flat (отступ от самой дальней точки)
     out = []; f = 1 if d == 'f' else -1
@@ -301,7 +326,7 @@ def interior(c):
     for sg in (1, -1):
         X = sg*s['x']; o += [bx('sb', .46, .13, .5, X, y, z+.1, 'seat', .05, 3, (-.1,0,0)), bx('sk', .46, .6, .13, X, y+.34, z-.2, 'seat', .055, 3, (-.22,0,0)), bx('hr', .24, .17, .09, X, y+.72, z-.31, 'seat', .04, 3, (-.16,0,0))]
         for q in (-1, 1): o += [bx('sw', .07, .5, .16, X+q*.21, y+.32, z-.15, 'seat', .03, 2, (-.22,0,0)), bx('sl', .07, .11, .44, X+q*.21, y+.07, z+.1, 'seat', .03, 2)]
-    dz, dy, dw = c['dash']; o += [bx('dash', dw*2, .2, .42, 0, dy, dz, 'interior', .06, 3), bx('hood', .42, .08, .24, s['x'], dy+.12, dz-.1, 'interior', .035, 3), bx('tun', .24, .28, 1.5, 0, y-.04, z+.35, 'interior', .04, 2), bx('floor', dw*1.8, .05, 2.4, 0, .2, z+.25, 'interior', 0), bx('scr', .28, .15, .02, 0, dy+.13, dz-.18, 'lens', .006), bx('shelf', dw*1.7, .05, .5, 0, dy-.02, z-.75, 'interior', .02)]
+    dz, dy, dw = c['dash']; o += [bx('dash', dw*2, .2, .42, 0, dy, dz, 'interior', .06, 3), bx('hood', .42, .08, .24, s['x'], dy+.12, dz-.1, 'interior', .035, 3), bx('tun', .24, .28, 1.5, 0, y-.04, z+.35, 'interior', .04, 2), bx('floor', dw*1.8, .05, 2.4, 0, c.get('floor', .2), z+.25, 'interior', 0), bx('scr', .28, .15, .02, 0, dy+.13, dz-.18, 'lens', .006), bx('shelf', dw*1.7, .05, .5, 0, dy-.02, z-.75, 'interior', .02)]
     st = []
     for k in range(24):
         a = 2*math.pi*k/24; st.append((math.cos(a)*.172, math.sin(a)*.172))
@@ -323,9 +348,13 @@ def shell(o):
     m = n.modifiers.new('d', 'DECIMATE'); m.ratio = .4; return apply(n)
 def mirrors(x, y, z, sc=1, m='paint'):
     o = []
-    for s in (1, -1): o += [bx('mh', .20*sc, .125*sc, .10*sc, s*(x+.10*sc), y+.05, z, m, .045*sc, 4, (0, s*-.12, 0)), bx('ma', .12, .025, .05, s*(x-.02), y-.005, z+.01, 'trim', .01, 2), bx('mg', .165*sc, .095*sc, .006, s*(x+.10*sc), y+.05, z-.051*sc, 'mirror', .003, 1, (0, s*-.12, 0))]
+    for s in (1, -1): o += [bx('mh', .205*sc, .100*sc, .105*sc, s*(x+.10*sc), y+.062, z, m, .042*sc, 4, (.10, s*-.16, 0)), bx('mb', .185*sc, .040*sc, .092*sc, s*(x+.095*sc), y+.012, z-.004, 'trim', .016*sc, 3, (0, s*-.16, 0)), bx('mt', .085*sc, .011, .02, s*(x+.150*sc), y+.040, z+.044*sc, 'amber', .004, 1, (0, s*-.20, 0)), bx('ma', .12, .022, .06, s*(x-.02), y-.008, z+.01, 'trim', .01, 2, (0, 0, s*.18)), bx('mg', .165*sc, .095*sc, .006, s*(x+.10*sc), y+.05, z-.051*sc, 'mirror', .003, 1, (0, s*-.12, 0))]
     return o
-def exhaust(xs, y, z, r=.045): return [spin('ex', [(-.12, r*.82), (0, r*.84), (.004, r*.92), (0, r), (-.12, r)], 'chrome', x=x, y=y, z=z, axis='z', n=24) if False else spin('ex', [(.14, r*.8), (0, r*.84), (-.006, r*.92), (0, r), (.14, r)], 'chrome', x=x, y=y, z=z, axis='z', n=24) for x in xs]
+PIPES = []   # срезы выхлопных труб (x, y, z, радиус): отсюда идёт огонь турбо
+def pipe(x, y, z, r): PIPES.append((round(x, 3), round(y, 3), round(z, 3), r))
+def exhaust(xs, y, z, r=.045, m='chrome'):
+    for x in xs: pipe(x, y, z, r)
+    return [spin('ex', [(.14, r*.8), (.10, r*.82), (0, r*.84), (-.006, r*.92), (0, r), (.14, r)], [m], x=x, y=y, z=z, axis='z', n=28) for x in xs]+[spin('exi', [(.034, r*.82), (.035, .001)], 'gap', x=x, y=y, z=z, axis='z', n=16) for x in xs]
 def cam_render(path, loc, tgt, res=(960, 540), samples=24, lens=50):
     sc = bpy.context.scene; cd = bpy.data.cameras.new('c'); cd.lens = lens; co = link(bpy.data.objects.new('c', cd)); co.location = B(*loc); co.rotation_euler = (B(*tgt)-B(*loc)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = co
     sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.render.resolution_x, sc.render.resolution_y = res; sc.render.filepath = path; sc.view_settings.view_transform = 'AgX'; bpy.ops.render.render(write_still=True); bpy.data.objects.remove(co)

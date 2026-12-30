@@ -8,12 +8,12 @@ const lap=(tr,car,fps,laps,name)=>{T+=1000;S.net=null;S.id='me';S.solo=true;S.g=
  const out=[];let was=0,k=0;while(out.length<laps&&T<1e7&&k++<fps*400){T+=1/fps;R.race(1/fps,null);if(e.lap>was){was=e.lap;if(e.lap>0)out.push(B.board[S.tk.def.key+'/'+car]?B.board[S.tk.def.key+'/'+car][0][1]:0)}}SV.step=step;return{e,out,best:e.best,split:S.split}};
 for(const tr of [0,2,7]){const t=[30,60,75,144,240].map(f=>{wipe();return lap(tr,5,f,2).best});ok(new Set(t).size===1&&t[0]>20000,SV.TRACKS[tr].name,'круг при 30, 60, 75, 144 и 240 кадрах:',t.map(B.fmt).join(' '))}
 // быстрее предела проехать нельзя: порог ниже времени самой быстрой машины, но не слишком
-for(let i=0;i<9;i++){const d=SV.TRACKS[i],L=new SV.Track(d).L,m=SV.LAPMIN[d.key];if(!(m<=L/67))ok(false,'порог',d.name,m,L/67)}
+for(let i=0;i<9;i++){const d=SV.TRACKS[i],L=new SV.Track(d).L,m=SV.LAPMIN[d.key];const lim=L/(1+Math.max(...SV.CARS.map(c=>c.max)));if(!(m<=lim))ok(false,'порог',d.name,m,lim)}
 wipe();said=[];lap(3,3,60,2,'Аня');const a=B.top('river');ok(a.length===1&&a[0].name==='Аня'&&a[0].sp.length===7&&said.some(s=>/^Рекорд трассы/.test(s)),'первый круг стал рекордом:',B.fmt(a[0].ms));
 ok(S.me.hp===SV.CARS[3].hp&&!S.me.wind.length&&S.ents.length===1&&S.me.lap===2,'ботов, бонусов и повреждений нет');
 said=[];const e=S.me;R.rescue(e);ok(e.lap===-1&&said[0]==='Круг заново','R возвращает к началу круга');
 // мусор и подделки
-const day=Math.floor(Date.now()/1000);wipe();for(const q of [null,[],['',50000,day,[]],['Х',1000,day,[]],['Х',5e4,5,[]],['Х',5e4+.5,day,[]],[{},5e4,day,[]],['Х','50000',day,[]]])B.merge('salt',0,[q]);B.merge('нет',0,[['Х',5e4,day,[]]]);B.merge('salt',9,[['Х',5e4,day,[]]]);B.merge('__proto__',0,[['Х',5e4,day,[]]]);ok(!Object.keys(B.board).length,'мусор и невозможное время не принимаются');
+const day=Math.floor(Date.now()/1000);wipe();for(const q of [null,[],['',50000,day,[]],['Х',1000,day,[]],['Х',5e4,5,[]],['Х',5e4+.5,day,[]],[{},5e4,day,[]],['Х','50000',day,[]]])B.merge('salt',0,[q]);B.merge('нет',0,[['Х',5e4,day,[]]]);B.merge('salt',SV.CARS.length,[['Х',5e4,day,[]]]);B.merge('__proto__',0,[['Х',5e4,day,[]]]);ok(!Object.keys(B.board).length,'мусор и невозможное время не принимаются');
 B.merge('salt',0,[['<b>Имя</b>',5e4,day,[]]]);ok(B.top('salt')[0].name==='<b>Имя</b>','разметка в имени остаётся текстом');
 // порядок обмена не важен
 const rnd=SV.rng(5),rows=Array.from({length:80},(_,i)=>['Игрок '+(i%30),45000+Math.floor(rnd()*9000),day-i,[]]),mix=o=>{wipe();for(const i of o)B.merge('gp',2,[rows[i]]);B.merge('gp',2,B.board['gp/2'].slice());return JSON.stringify(B.board)},o1=rows.map((_,i)=>i),x=mix(o1),y=mix(o1.slice().reverse());ok(x===y&&B.board['gp/2'].length===20,'в любом порядке один итог, строк',B.board['gp/2'].length);

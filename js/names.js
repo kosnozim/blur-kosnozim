@@ -64,5 +64,6 @@ N.place = seed => {
 // номер заезда и код комнаты одинаковы у всех, поэтому и баннеры висят у всех одинаково
 N.race = () => { let h = S.g.r*7919+S.g.tr*131; const k = S.net ? S.net.code : String(Math.random()); for (let i = 0; i < k.length; i++) h = Math.imul(h^k.charCodeAt(i), 16777619); N.place(h); };
 // ближние баннеры красят дорогу и машины своим цветом
-N.update = cam => { const n = .3+.7*G.u.uNight.value; for (const b of N.list) { const D = Math.hypot(b.x-cam.position.x, b.z-cam.position.z); if (D > 150) continue; const k = 1.5*n*clamp((150-D)/50, 0, 1), c = Math.cos(b.a), s = Math.sin(b.a); for (const u of [-.27,.27]) G.dyn.add(3, b.x+u*b.w*c-s*5, b.z-u*b.w*s-c*5, 12, 12, b.c, k, 0); } };
+N.update = cam => { const n = .07+.93*G.u.uNight.value; // на солнце неон дорогу почти не красит
+  for (const b of N.list) { const D = Math.hypot(b.x-cam.position.x, b.z-cam.position.z); if (D > 150) continue; const k = 1.5*n*clamp((150-D)/50, 0, 1), c = Math.cos(b.a), s = Math.sin(b.a); for (const u of [-.27,.27]) G.dyn.add(3, b.x+u*b.w*c-s*5, b.z-u*b.w*s-c*5, 12, 12, b.c, k, 0); } };
 })();

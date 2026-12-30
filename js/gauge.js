@@ -4,7 +4,7 @@
 const SV = window.SV, { clamp, lerp } = SV, W = 430, H = 270, A0 = Math.PI*.75, SW = Math.PI*1.5, TAU = Math.PI*2, NUM = '"Sofia Sans Extra Condensed",sans-serif', TXT = '"Golos Text",sans-serif';
 const SP = { x: 294, y: 136, r: 126, max: 340 }, TA = { x: 90, y: 172, r: 86, max: 9 };
 // у каждой машины свой цвет стрелок и подсветки
-const LOOK = { strizh: ['#ff4a1c','#fff2dc'], poloz: ['#ff2b2b','#f4f6fa'], buran: ['#ff7a18','#ffe3b8'], lis: ['#ff2438','#eaf2ff'], vepr: ['#ffb020','#f1f6ea'], krechet: ['#ff3322','#dcecff'] };
+const LOOK = { strizh: ['#ff4a1c','#fff2dc'], poloz: ['#ff2b2b','#f4f6fa'], buran: ['#ff7a18','#ffe3b8'], lis: ['#ff2438','#eaf2ff'], vepr: ['#ffb020','#f1f6ea'], krechet: ['#ff3322','#dcecff'], rys: ['#ff9d2e','#fff0d0'], berkut: ['#e9edf2','#bcd4ff'], sapsan: ['#37d6ff','#e6fbff'], zubr: ['#ff8a1f','#ffe9c9'], bars: ['#ff3b2b','#eef0f4'] };
 let cv, x, k = 0, key = '', back, glass, L = LOOK.lis; const S = SV.gauge = {}, st = { v: 0, vv: 0, r: 0, rv: 0, hp: 1, t: 0, on: 0, gear: 0, sh: 0 };
 const layer = f => { const c = document.createElement('canvas'); c.width = Math.round(W*k); c.height = Math.round(H*k); const g = c.getContext('2d'); g.scale(k, k); f(g); return c; };
 const disc = (g, r, f) => { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fillStyle = f; g.fill(); }, ring = (g, r, w, s) => { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.lineWidth = w; g.strokeStyle = s; g.stroke(); };
@@ -53,7 +53,7 @@ const lamp = (i, on, col, X, Y) => { x.save(); x.translate(X, Y); x.lineWidth = 
 /* обороты по скорости и передаче: их же слышно в моторе (js/audio.js). 0.9 — холостой ход, 7.6 — пора переключать */
 S.rev = (e, rt) => {
   const c = SV.CARS[e.car], sp = Math.hypot(e.vx, e.vz), f = Math.min(1.25, sp/c.max), g = e.gear = e.kind === 'net' ? SV.gear(e, f) : e.gear||0, thr = e.ctl && !(e.wreck > 0) ? e.ctl.thr||0 : 0; let rpm;
-  if (e.wreck > 0) rpm = 0; else if (rt < 0 || sp < 1.5) rpm = .9+thr*(5.4+Math.sin(rt*31)*.5); else rpm = Math.min(8.8, Math.max(1.1, SV.revs(g, f)*7.7+(g || thr < .5 ? 0 : 1.6*Math.max(0, 1-f/.12))+(e.tail > 0 ? .7 : 0)+(e.air ? .8 : 0)));   // на первой колёса и сцепление проскальзывают
+  if (e.wreck > 0) rpm = 0; else if (c.one) rpm = Math.min(8.8, .9+f*7+(e.tail > 0 ? .6 : 0)); else if (rt < 0 || sp < 1.5) rpm = .9+thr*(5.4+Math.sin(rt*31)*.5); else rpm = Math.min(8.8, Math.max(1.1, SV.revs(g, f)*7.7+(g || thr < .5 ? 0 : 1.6*Math.max(0, 1-f/.12))+(e.tail > 0 ? .7 : 0)+(e.air ? .8 : 0)));   // на первой колёса и сцепление проскальзывают
   return { rpm, gear: g, thr, f };
 };
 S.reset = () => { Object.assign(st, { v: 0, vv: 0, r: 0, rv: 0, t: 0, gear: 0, sh: 0 }); };
@@ -68,7 +68,7 @@ S.draw = (dt, e, hp, rt) => {
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(back, 0, 0); x.setTransform(k, 0, 0, k, 0, 0); x.textAlign = 'center'; x.textBaseline = 'middle';
   const blink = performance.now()%700 < 420; x.shadowBlur = 0;
   // передача в тахометре и точная скорость в спидометре
-  x.fillStyle = L[1]; x.font = `600 40px ${NUM}`; x.fillText(vf < -1 ? 'R' : rt < 0 ? 'N' : String(g+1), TA.x, TA.y+TA.r*.36);
+  x.fillStyle = L[1]; x.font = `600 40px ${NUM}`; x.fillText(vf < -1 ? 'R' : rt < 0 ? 'N' : c.one ? 'D' : String(g+1), TA.x, TA.y+TA.r*.36);
   x.font = `600 38px ${NUM}`; x.fillText(String(Math.round(sp*3.6)), SP.x, SP.y+57);
   // прочность в нижнем разрыве шкалы, как указатель топлива
   x.save(); x.translate(SP.x, SP.y); const low = st.hp < .35, N = 12, a0 = Math.PI*.69, a1 = Math.PI*.31; for (let i = 0; i < N; i++) { const p = lerp(a0, a1, (i+.12)/N), q = lerp(a0, a1, (i+.88)/N), on = st.hp*N > i+.35; x.beginPath(); x.arc(0, 0, SP.r-21, p, q, true); x.lineWidth = 7; x.strokeStyle = on ? low ? (blink ? '#ff3b30' : '#8d1c17') : st.hp < .6 ? '#ffb53d' : '#5fe0a5' : '#ffffff1c'; x.stroke(); } x.fillStyle = low ? '#ff8a80' : '#aab3bd'; x.font = `500 10.5px ${TXT}`; x.fillText('Прочность '+Math.ceil(hp*100), 0, SP.r*.655); x.restore();

@@ -1,6 +1,6 @@
-import sys, os, time, random; from kit import *; import specs, numpy as np; from mathutils.kdtree import KDTree; from mathutils.interpolate import poly_3d_calc
+import sys, os, time, random; from kit import *; import specs, specs2, numpy as np; from mathutils.kdtree import KDTree; from mathutils.interpolate import poly_3d_calc
 D = os.path.dirname(os.path.abspath(__file__))+'/'; os.makedirs(D+'out', exist_ok=True); key = sys.argv[1]; t0 = time.time(); reset()
-KIND = dict(paint=1, head=2, drl=3, tail=4, brake=5, carbon=6, rubber=7)
+KIND = dict(paint=1, head=2, drl=3, tail=4, brake=5, carbon=6, rubber=7, mesh=8)
 def tris0(o): me = o.data; me.calc_loop_triangles(); vs = [v.co.copy() for v in me.vertices]; ns = [v.normal.copy() for v in me.vertices]; ts = [tuple(t.vertices) for t in me.loop_triangles]; return BVHTree.FromPolygons(vs, ts), vs, ns, ts
 f, add = specs.S[key]; c = f(); o = body(c, 3); pr = Proj(o); CLN = tris0(o); panels(o); parts = add(c, pr); lin = shell(o); wells(o, c); inn = interior(c); bodyO = join([o, *parts], 'body'); inn = join([inn, lin], 'interior'); W = {}
 for i, n in enumerate(('front', 'rear')): w, d, k = wheel(c['r'][i], c['w'][i], c['wheel'], n); W[n] = join([w, d], n); W[n+'_cal'] = k; k.name = n+'_cal'
@@ -69,5 +69,5 @@ bodyO.data.normals_split_custom_set([tuple(n) for n in CN]); print(key, 'нор�
 for ob in list(bpy.data.objects):
     if ob.type == 'MESH': ob.data.name = ob.name
 import json
-bpy.context.scene['car'] = json.dumps({k: c[k] for k in ('ax', 'tr', 'r', 'w')}); bpy.ops.export_scene.gltf(filepath=f'{D}out/{key}.glb', export_format='GLB', export_attributes=True, export_vertex_color='ACTIVE', export_materials='EXPORT', export_extras=True, export_yup=True, export_texcoords=False, export_apply=False)
+bpy.context.scene['car'] = json.dumps({**{k: c[k] for k in ('ax', 'tr', 'r', 'w')}, **({'ex': PIPES} if PIPES else {})}); bpy.ops.export_scene.gltf(filepath=f'{D}out/{key}.glb', export_format='GLB', export_attributes=True, export_vertex_color='ACTIVE', export_materials='EXPORT', export_extras=True, export_yup=True, export_texcoords=False, export_apply=False)
 print(key, round(time.time()-t0, 1), 'c', {o.name: sum(len(p.vertices)-2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH'}, 'AO', round(float(A.min()), 2), round(float(A.mean()), 2))

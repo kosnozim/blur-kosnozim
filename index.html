@@ -82,8 +82,9 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
 #pause{position:fixed;inset:0;display:grid;place-items:center;background:#04060999}#pause>div{background:var(--pan2);border:1px solid var(--line);border-radius:5px;padding:24px;width:min(360px,92vw);display:grid;gap:11px}#pause h2{font:300 44px/1 var(--num)}
 #boot{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--bg)}#boot b{font:200 clamp(52px,10vw,104px)/1 var(--num)}#boot div{width:min(280px,60vw);height:2px;background:#ffffff24}#bootB{display:block;height:100%;width:0;background:var(--amb);transition:width .2s}#bootS{color:var(--dim);text-align:center;padding:0 20px}
 
+#cTop{display:none}
 @media(max-width:860px){
- #menu{display:block;overflow-y:auto;pointer-events:auto;padding-top:36vh;touch-action:pan-y;scrollbar-width:none}#garage{background:linear-gradient(#07090d00,var(--pan2) 26%);grid-template-columns:auto 1fr auto;padding:40px 16px 16px;gap:12px 14px}#garage #stats{grid-column:1/4;grid-row:2}#garage #cols{grid-column:1/4;grid-row:3}#garage .nx{grid-column:3;grid-row:1}#garage h2{font-size:42px}#sheet{border:0;padding:16px 16px calc(28px + var(--sb));overflow:visible}#sheet h1{font-size:46px}.go{margin:0 -16px;padding:12px 16px calc(14px + var(--sb));bottom:0}
+ #menu{display:block;overflow-y:auto;pointer-events:auto;padding-top:36vh;touch-action:pan-y;scrollbar-width:none}#garage{background:linear-gradient(#07090d00,var(--pan2) 26%);grid-template-columns:auto 1fr auto;padding:40px 16px 16px;gap:12px 14px}#garage #stats{grid-column:1/4;grid-row:2}#garage #cols{grid-column:1/4;grid-row:3}#garage>div:first-of-type{grid-column:1/4}#garage h2{font-size:42px}#garage .ar{position:absolute;top:calc(var(--st) + 19vh);width:46px;height:58px;background:#0a0e1499;z-index:1}#garage .pv{left:12px}#garage .nx{right:12px}#cTop{display:block;position:absolute;top:calc(var(--st) + 14px);left:0;right:0;text-align:center;text-shadow:0 1px 6px #000,0 0 2px #000}#cTop b{display:block;font:300 34px/1 var(--num)}#cTop span{color:var(--amb);font-size:14px}#sheet{border:0;padding:16px 16px calc(28px + var(--sb));overflow:visible}#sheet h1{font-size:46px}.go{margin:0 -16px;padding:12px 16px calc(14px + var(--sb));bottom:0}
 }
 @media(max-width:860px),(max-height:520px){
  #tl{left:8px;top:8px;gap:8px;width:182px;padding:9px 9px 7px}#pos{font-size:52px}#pos span{font-size:25px}#lapw{font-size:15px;gap:0 7px}#lapw span{font-size:11px;white-space:nowrap}#ord{left:8px;top:67px;width:182px;font-size:12px}#ord li{height:18px;padding:0 7px;gap:6px}#ord li b,#ord em{font-size:13px}#ord i{height:9px}
@@ -99,6 +100,7 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
 body[data-mir]:not(.touch) #top{top:124px}body[data-mir]:not(.touch) #toast{top:max(22%,180px)}body[data-mir]:not(.touch) #ban{top:max(26%,180px)}
 @media(max-width:860px),(max-height:520px){:root{--mw:min(260px,100vw - 400px)}#mir{top:calc(var(--st) + 6px);border-width:2px;border-radius:11px}body[data-mir]:not(.touch) #top{top:82px}}.touch #fl:has(~ #tail:not([hidden])){display:none}
 @media(orientation:landscape) and (max-height:520px){.touch #top{left:auto;right:8px;top:106px;transform:none;justify-items:end}.touch :is(#toast,#ban){top:max(15%,78px)}}
+@media(orientation:landscape) and (max-width:860px) and (max-height:520px){#cTop{left:calc(var(--sl) + 72px);text-align:left;top:calc(var(--st) + 20vh)}}
 @media(orientation:landscape) and (max-height:360px){.touch #br{width:186px;bottom:104px}}
 @media(orientation:portrait) and (max-width:860px){:root{--mw:min(250px,62vw)}#hud{top:calc(var(--st) + 72px)}.touch:not(.ta) #top{top:130px}#touch [data-k=esc]{left:auto;right:8px}body[data-mir]:not(.touch) #top{top:14px}}
 @media(min-width:1800px) and (min-height:900px){:root{--z:1.18}}@media(min-width:2400px) and (min-height:1200px){:root{--z:1.45}}@media(min-width:3400px) and (min-height:1700px){:root{--z:2}}
@@ -140,6 +142,7 @@ body[data-mir]:not(.touch) #top{top:124px}body[data-mir]:not(.touch) #toast{top:
 <div id="hit" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 7l11 11M41 7 30 18M7 41l11-11M41 41 30 30" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg><b></b><span></span></div>
 
 <div id="menu" hidden>
+  <div id="cTop" aria-hidden="true"><b></b><span></span></div>
   <section id="sheet">
     <h1>Семь ветров</h1>
     <p id="msg" role="status" hidden></p>
@@ -204,26 +207,26 @@ body[data-mir]:not(.touch) #top{top:124px}body[data-mir]:not(.touch) #toast{top:
 <div id="boot"><b>Семь ветров</b><div><i id="bootB"></i></div><span id="bootS">Загружаем ночной город</span></div>
 
 <script src="lib/three.bundle.js"></script>
-<script src="js/core.js?v=10"></script>
-<script src="js/rules.js?v=10"></script>
-<script src="js/gfx.js?v=10"></script>
-<script src="js/icons.js?v=10"></script>
-<script src="js/cars.js?v=10"></script>
-<script src="js/road.js?v=10"></script>
-<script src="js/kit.js?v=10"></script>
-<script src="js/course.js?v=10"></script>
-<script src="js/level.js?v=10"></script>
-<script src="js/world.js?v=10"></script>
-<script src="js/fx.js?v=10"></script>
-<script src="js/audio.js?v=10"></script>
-<script src="js/net.js?v=10"></script>
-<script src="js/boom.js?v=10"></script>
-<script src="js/show.js?v=10"></script>
-<script src="js/names.js?v=10"></script>
-<script src="js/gauge.js?v=10"></script>
-<script src="js/records.js?v=10"></script>
-<script src="js/visits.js?v=10"></script>
-<script src="js/view.js?v=10"></script>
-<script src="js/game.js?v=10"></script>
+<script src="js/core.js?v=11"></script>
+<script src="js/rules.js?v=11"></script>
+<script src="js/gfx.js?v=11"></script>
+<script src="js/icons.js?v=11"></script>
+<script src="js/cars.js?v=11"></script>
+<script src="js/road.js?v=11"></script>
+<script src="js/kit.js?v=11"></script>
+<script src="js/course.js?v=11"></script>
+<script src="js/level.js?v=11"></script>
+<script src="js/world.js?v=11"></script>
+<script src="js/fx.js?v=11"></script>
+<script src="js/audio.js?v=11"></script>
+<script src="js/net.js?v=11"></script>
+<script src="js/boom.js?v=11"></script>
+<script src="js/show.js?v=11"></script>
+<script src="js/names.js?v=11"></script>
+<script src="js/gauge.js?v=11"></script>
+<script src="js/records.js?v=11"></script>
+<script src="js/visits.js?v=11"></script>
+<script src="js/view.js?v=11"></script>
+<script src="js/game.js?v=11"></script>
 </body>
 </html>

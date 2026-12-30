@@ -4,7 +4,7 @@
   "type": "commonjs",
   "scripts": {
     "bundle": "esbuild entry.js --bundle --minify --format=iife --global-name=THREE --target=es2020 --legal-comments=eof --outfile=../../lib/three.bundle.js",
-    "cars": "node opt.mjs buran krechet lis poloz strizh vepr"
+    "cars": "node opt.mjs buran krechet lis poloz strizh vepr rys berkut sapsan zubr bars"
   },
   "dependencies": {
     "@gltf-transform/core": "^4.5.1",

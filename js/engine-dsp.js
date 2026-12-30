@@ -1,7 +1,7 @@
 /* Семь ветров — модель мотора для звукового потока (AudioWorklet). Записей нет, всё считается по физике:
    вспышки идут в настоящем порядке зажигания, каждая толкает газ в свою трубу, труба отзывается по длине,
    глушитель срезает верх, сверху ложатся впуск, турбина или нагнетатель и хлопки при сбросе газа.
-   Этот же файл читает проверка tests/engine.js */
+   У электромобиля вспышек нет: поёт сам мотор, зубья редуктора и преобразователь */
 (function (root) {
 'use strict';
 const V8 = [0,1,1,0,1,0,0,1], V8b = [0,1,0,0,1,0,1,1], ALT = n => Array.from({ length: n }, (_, i) => i&1);
@@ -14,9 +14,15 @@ const SPEC = [
   { name: 'Турбочетвёрка', bank: [0,0,0,0], trim: [1,.86,1.1,.93], idle: 950, red: 7000, pipe: [1.95,1.95], hdr: .62, refl: .62, fc: [1300,5400], drive: 1.9, rasp: 1.25, cross: .5, jit: .09, body: [[150,1.6,.8],[430,2.4,.85],[1250,2,.4]], turb: 1.25, intake: [260,2,.6], mech: .09, pop: .52, low: .9, turbo: [.060,.32,5200], bov: 1 },
   { name: 'V8 с двумя турбинами', bank: V8b, idle: 620, red: 5600, pipe: [3.1,3.35], hdr: .9, refl: .64, fc: [620,2400], drive: 2.6, rasp: .42, cross: .30, jit: .10, lope: .10, body: [[78,1.1,.70],[150,1.3,.75],[340,1.3,.7]], turb: .70, intake: [120,1.4,.5], mech: .07, pop: .10, low: 1.3, turbo: [.020,.55,3600] },
   { name: 'Рядная шестёрка с турбинами', bank: [0,1,0,1,0,1], trim: [1,.95,1.04,1,.94,1.05], idle: 850, red: 8100, pipe: [1.75,1.75], hdr: .5, refl: .7, fc: [1600,6600], drive: 1.7, rasp: 1.45, cross: .42, jit: .06, body: [[185,1.6,.8],[560,2.8,1],[1450,2.6,.65]], turb: .90, intake: [340,1.8,.5], mech: .06, pop: .22, low: .85, turbo: [.050,.42,6000], bov: 2 },
+  // трубы от левых и правых цилиндров разной длины: отсюда знакомое бубнение
+  { name: 'Турбооппозит', bank: [0,0,1,1], trim: [1.1,.62,1.05,.55], idle: 780, red: 6900, pipe: [1.55,2.45], hdr: .8, refl: .68, fc: [1000,4100], drive: 2.3, rasp: .95, cross: .5, jit: .08, lope: .08, body: [[118,1.7,1],[285,2.4,.9],[860,2,.4]], turb: 1.0, intake: [210,2,.55], mech: .07, pop: .55, low: 1.05, turbo: [.045,.36,4400], bov: 2 },
+  { name: 'W16 с четырьмя турбинами', bank: [0,1,1,0,1,0,0,1,1,0,0,1,0,1,1,0], idle: 700, red: 6700, pipe: [2.0,2.2], hdr: .6, refl: .60, fc: [1200,5200], drive: 2.0, rasp: .85, cross: .18, jit: .05, body: [[88,1.2,1],[330,1.5,.6],[2100,1.6,.30]], turb: 1.5, intake: [150,1.3,.8], mech: .04, pop: .12, low: 1.2, turbo: [.075,.62,2700], bov: 1 },
+  { name: 'Электромотор', ev: 1, bank: [0], idle: 600, red: 17000, pipe: [1,1], hdr: .5, refl: .5, fc: [2000,8000], drive: 1, rasp: 1, cross: .5, jit: 0, body: [], turb: 0, intake: [300,1,0], mech: 0, pop: 0, low: 1 },
+  { name: 'Турбодизель V8', bank: V8, trim: [1,.92,1.05,.96,1.03,.9,1.02,.97], idle: 620, red: 4300, pipe: [2.9,2.9], hdr: 1.0, refl: .52, fc: [650,2100], drive: 2.8, rasp: .35, cross: .5, jit: .05, body: [[92,1.6,.8],[260,1.8,.9],[1500,2.2,.5]], turb: .6, intake: [190,1.6,.4], mech: .42, pop: 0, low: 1.1, turbo: [.075,.55,6400] },
+  { name: 'Атмосферный V8', bank: V8b, idle: 800, red: 8300, pipe: [1.7,1.95], hdr: .45, refl: .74, fc: [1500,6400], drive: 2.5, rasp: 1.35, cross: .08, jit: .07, body: [[140,1.4,.6],[460,1.7,.95],[1650,2.2,.7]], turb: .80, intake: [390,1.7,.7], mech: .05, pop: .42, low: .85 },
 ];
 // громкость подобрана замером, чтобы ни одна машина не заглушала другую
-const VOL = root.SV_VOL || [.53,.50,.56,.80,.55,.50]; SPEC.forEach((s, i) => { s.vol = VOL[i]; });
+const VOL = root.SV_VOL || [.53,.50,.56,.80,.55,.50,.68,.50,.78,.82,.50]; SPEC.forEach((s, i) => { s.vol = VOL[i]; });
 const SND = 520, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* полосовой фильтр (TPT): точный и не разваливается, когда частоту меняют на ходу */
 class Band { constructor(sr, f, q) { this.sr = sr; this.a = this.b = 0; this.set(f, q); } set(f, q) { const g = Math.tan(Math.PI*Math.min(f, this.sr*.45)/this.sr), k = 1/q; this.g = g; this.k = k; this.d = 1/(1+g*(g+k)); }
@@ -35,8 +41,18 @@ class Engine {
   /* rpm — доля оборотов 0..1 (0 — холостой ход, 1 — красная зона), thr — газ 0..1, gain — громкость */
   set(rpm, thr, gain, pitch, bad) { this.bad = bad||0; const s = this.s; this.tr = (s.idle+(s.red-s.idle)*clamp(rpm, -.05, 1.12))*(pitch||1); this.tt = clamp(thr, 0, 1.3); this.tg = gain; }
   cut() { this.shift = .07; }
+  /* электромотор: свист статора и зубьев растёт со скоростью, под нагрузкой к нему добавляется низкий гул, без газа слышно возврат энергии */
+  electric(L, R, len) {
+    const s = this.s, sr = this.sr, dt = len/sr, w = 2*Math.PI/sr, P = this.ph || (this.ph = [0,0,0,0,0,0]); this.thr += (this.tt-this.thr)*(1-Math.exp(-dt/.05)); this.rpm += (this.tr-this.rpm)*(1-Math.exp(-dt/.05));
+    const N = clamp((this.rpm-s.idle)/(s.red-s.idle), 0, 1.2), load = Math.min(1.25, this.thr), gk = 1-Math.exp(-1/(sr*.03)), regen = this.thr < .1 ? N*.55 : 0, f = 70+1080*N, amp = .10+.95*load*(.50+.50*N)+regen*.5, hum = .12+.42*load*(1-.45*N), hiss = .02+.10*N*N+.05*load; const F = [f, f*1.5, f*2.02, f*3.98, 52+96*N, 104+193*N];
+    for (let i = 0; i < len; i++) { this.gain += (this.tg-this.gain)*gk; for (let k = 0; k < 6; k++) { P[k] += F[k]*w; if (P[k] > 6.283185307) P[k] -= 6.283185307; } const nz = this.rnd()*2-1, br = this.bad && (this.cr[0] > .02 || this.rnd() < this.bad*.0006) ? (this.cr[0] = this.cr[0] > .02 ? this.cr[0]*.9994 : 1) : 0;
+      // лёгкое биение двух близких тонов, чтобы свист был живым
+      this.wh += 5.3*w; if (this.wh > 6.283185307) this.wh -= 6.283185307; const v = 1+.12*Math.sin(this.wh), a = Math.sin(P[0]+.35*Math.sin(P[1])), b = Math.sin(P[1])*.42, c = Math.sin(P[2])*.34*v, d = Math.sin(P[3])*.13*(1-N*.5), h = Math.tanh((Math.sin(P[4])+.7*Math.sin(P[5]+.6*Math.sin(P[4])))*1.6)*hum;
+      const air = this.ib.run(nz)*hiss*2, z = (a+c)*amp*(1-br*.8)+h+nz*br*.25, g = this.gain*s.vol; L[i] = Math.tanh(z+b*amp+d*amp+air)*g; R[i] = Math.tanh(z+b*amp*.7-d*amp+air)*g; }
+  }
   render(L, R, len) {
     const s = this.s, sr = this.sr; if (this.tg < .0005 && this.gain < .0005) { this.gain = 0; for (let i = 0; i < len; i++) L[i] = R[i] = 0; return; }
+    if (s.ev) return this.electric(L, R, len);
     // плавность: обороты догоняют цель, как маховик
     const dt = len/sr; if (this.shift > 0) this.shift -= dt; const thrT = this.shift > 0 ? 0 : this.tt; this.thr += (thrT-this.thr)*(1-Math.exp(-dt/(thrT > this.thr ? .035 : .022))); const r0 = this.rpm; this.wn += (this.rnd()-.5)*.0016-this.wn*.02; this.rpm += (this.tr*(1+this.wn*(this.thr < .1 ? 2.4 : 1))-this.rpm)*(1-Math.exp(-dt/.040)); const idle = this.rpm < s.idle*1.35 && this.thr < .1;
     const N = clamp((this.rpm-s.idle)/(s.red-s.idle), 0, 1.1), load = Math.min(1.25, this.thr), over = this.thr < .12 && N > .30;
