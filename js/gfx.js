@@ -145,10 +145,10 @@ class SpeedBlur extends T.Effect { constructor(n) { super('SpeedBlur', `uniform 
  void mainImage(const in vec4 a,const in vec2 uv,const in float depth,out vec4 o){ if(k<.002){ o=a; return; } float z=-getViewZ(depth); vec2 v=(uv-c)*k/max(z,3.)*step(.02,a.a); float l=length(v); v*=min(1.,.085/max(l,1e-5));
   float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); vec3 s=a.rgb; float w=1.; for(int i=0;i<${n};i++){ vec4 t=texture2D(inputBuffer,uv-v*((float(i)+j)/${n}.)); float g=step(.02,t.a); s+=min(t.rgb,vec3(24.))*g; w+=g; } o=vec4(s/w,a.a); }`,
   { attributes: T.EffectAttribute.DEPTH | T.EffectAttribute.CONVOLUTION, uniforms: new Map([['k', new T.Uniform(0)], ['c', new T.Uniform(new T.Vector2(.5,.5))]]) }); } }
-class Grade extends T.Effect { constructor() { super('Grade', `uniform float vig,flash; uniform vec3 tint;
+class Grade extends T.Effect { constructor() { super('Grade', `uniform float vig,flash; uniform vec3 tint,flashC;
  void mainImage(const in vec4 a,const in vec2 uv,out vec4 o){ vec3 c=a.rgb; float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.06); c=mix(c*c*(3.-2.*c),c,.78); c+=tint*(1.-smoothstep(0.,.35,l))*.012; c=mix(c,c*vec3(1.025,1.,.965),smoothstep(.35,.9,l));
-  vec2 p=uv-.5; c*=1.-dot(p,p)*vig; float n=fract(sin(dot(uv*vec2(1931.,1277.)+fract(time)*7.,vec2(12.9898,78.233)))*43758.5453); c+=(n-.5)*.0055; o=vec4(max(c,0.),1.); }`,
-  { uniforms: new Map([['vig', new T.Uniform(.62)], ['flash', new T.Uniform(0)], ['tint', new T.Uniform(v3(.25,.55,1))]]) }); } }
+  vec2 p=uv-.5; c*=1.-dot(p,p)*vig; c+=flashC*flash*(.35+dot(p,p)*2.2); float n=fract(sin(dot(uv*vec2(1931.,1277.)+fract(time)*7.,vec2(12.9898,78.233)))*43758.5453); c+=(n-.5)*.0055; o=vec4(max(c,0.),1.); }`,
+  { uniforms: new Map([['vig', new T.Uniform(.62)], ['flash', new T.Uniform(0)], ['tint', new T.Uniform(v3(.25,.55,1))], ['flashC', new T.Uniform(v3(1,1,1))]]) }); } }
 
 /* облегчение на ходу: по одному шагу, от самого незаметного. Вернёт false, если шагов больше нет и пора снижать разрешение */
 G.skip = 1; G.ease = n => { if (n === 1 && G.ao) { G.ao.enabled = false; return true; } if (n === 2 && G.mir) { Q.mir *= .62; G.skip = 2; Q.faces = 1; return true; } if (n === 4 && G.csm) { G.shSkip = 2; return true; } if (n === 5 && G.blur) { G.blur.off = true; return true; } return false; };

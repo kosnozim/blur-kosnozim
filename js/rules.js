@@ -41,7 +41,7 @@ const fans = R.fans = (e, n, why) => { if (!e || !owned(e) || e.fin) return; e.f
 const gone = (ids, boom) => { S.objs = S.objs.filter(o => { if (!ids.includes(o.id)) return true; V().fx.drop(o.id); if (boom && o.p) { if (o.k === 4 && !o.drop) V().fx.explode(o.p.x, o.p.y, o.p.z, W[4].col, .7); else V().fx.pop(o.p.x, o.p.y, o.p.z, W[o.k].col, .8); } return false; }); };
 function onEv(from, ev) {
   const [n, t, a, b, c, d, x, y, z] = ev, fx = V().fx;
-  if (t === 'k') { const k = S.tk.kites[a|0]; if (!k) return; fx.pop(k.x, k.y, k.z, W[k.kind].col, .7); k.gen = Math.max(k.gen, b|0); k.kind = SV.kiteKind(k, S.g.r*3+S.g.tr); k.off = SV.RESPAWN; return; }
+  if (t === 'k') { const k = S.tk.kites[a|0]; if (!k) return; fx.pop(k.x, k.y, k.z, W[k.kind].col, 1); fx.decal(k.x, k.y, k.z, 5, 2, .35, W[k.kind].col); k.gen = Math.max(k.gen, b|0); k.kind = SV.kiteKind(k, S.g.r*3+S.g.tr); k.off = SV.RESPAWN; return; }
   if (t === 'x') { gone(Array.isArray(a) ? a.map(String) : [], true); const e = byId(b); if (e) { snd(e, 'block'); fans(e, 60, 'Снаряд сбит'); if (e === S.me) V().toast('Сбил', .8); } return; }
   const e = byId(a); if (!e) return; const oid = from+':'+n;
   if (t === 'q') return snd(e, 'horn');
@@ -55,8 +55,9 @@ function onEv(from, ev) {
       for (const v of S.ents) if (v !== e && owned(v)) { const dx = v.x-e.x, dz = v.z-e.z, q = Math.hypot(dx, dz)||1; if (q < 18) hurt(v, 2, a, oid, dx/q, dz/q); } }
     if (w === 3 && Array.isArray(y)) y.slice(0, 3).forEach((p, i) => S.objs.push({ ...o, id: oid+i, s: num(p[0]), d: num(p[1]), r: 3.6, life: 6.5 }));
     if (w === 4) { S.objs.push({ ...o, s0: num(y), d0: l, r: 2.4, life: 45 }); const m = S.objs.filter(q => q.k === 4 && !q.drop); if (m.length > 18) gone([m[0].id]); }
-    if (w === 5) dir > 0 ? fx.flash(e.x, e.y, e.z, W[5].col, 9, 9, .4) : fx.sparks(e.x, e.y, e.z, 16, 9, e.vx*.4, e.vz*.4);
-    if (w === 7) fx.ring(e.x, e.y, e.z, W[7].col, 4.5, .8);
+    if (w === 5) { if (dir > 0) { fx.flash(e.x, e.y, e.z, W[5].col, 12, 12, .5); fx.decal(e.x, e.y, e.z, 7, 2, .4, W[5].col); scr(e, W[5].col, .22); if (e === S.me) V().shake(.5); } else fx.sparks(e.x, e.y, e.z, 16, 9, e.vx*.4, e.vz*.4); }
+    if (w === 6) { fx.ring(e.x, e.y, e.z, W[6].col, 4, .5); scr(e, W[6].col, .18); }
+    if (w === 7) { fx.ring(e.x, e.y, e.z, W[7].col, 4.5, .8); scr(e, W[7].col, .18); }
     return; }
   const by = byId(t === 'w' ? b : c), w = (t === 'w' ? c : b)|0;
   if (t === 'h') { if (w === 0 || w === 1 || w === 4) gone([String(x)]); if (w === 3) { const o = S.objs.find(q => q.id === String(x)); if (o) gone([o.id]); } V().hit(e, w); snd(e, 'hurt');
@@ -102,7 +103,8 @@ R.fire = (e, dir) => {
 };
 R.toss = e => { const b = e.wind[e.sel]; if (!b || !alive(e)) return; e.wind.splice(e.sel, 1); e.sel = Math.max(0, Math.min(e.sel, e.wind.length-1)); emit('d', e.id, b.k, b.n, r1(S.tk.wrap(e.s-6)), r1(clamp(e.d, -S.tk.W, S.tk.W))); if (e === S.me) V().sfx('ui'); };
 R.pickSlot = (e, i) => { if (i >= 0 && i < e.wind.length && i !== e.sel) { e.sel = i; if (e === S.me) V().sfx('ui'); } };
-const take = (e, k, n) => { e.wind.push({ k, n }); if (e.wind.length === 1) e.sel = 0; if (e === S.me) V().sfx('pick'); };
+const take = (e, k, n) => { e.wind.push({ k, n }); if (e.wind.length === 1) e.sel = 0; if (e === S.me) V().sfx('pick'); scr(e, W[k].col, .14); };
+const scr = (e, c, k) => { if (e === S.me && V().screen) V().screen(c, k); };
 // ближайший снаряд, который догоняет машину: метров до него
 const chase = R.chase = e => { let g = 1e9, k = -1; for (const o of S.objs) if (!o.drop && o.by !== e.id && (o.k === 0 || o.k === 1) && o.v > 0) { const q = S.tk.gap(o.s, e.s); if (q > 0 && q < (o.k ? 60 : 210) && q < g && (o.to === e.id || Math.abs(o.d-e.d) < 2.6)) { g = q; k = o.k; } } return k < 0 ? null : { k, gap: g }; };
 

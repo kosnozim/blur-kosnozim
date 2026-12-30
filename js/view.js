@@ -40,7 +40,9 @@ function camera(dt) {
   if (chase) {
     const back = camS.back && e === S.me ? Math.PI : 0, vd = sp > 6 && !(e.wreck > 0) ? e.h+clamp(angDiff(Math.atan2(e.vx, e.vz)-e.h), -.7, .7)*.55 : e.h; camS.h += angDiff(vd-camS.h)*(1-Math.exp(-dt*(camS.snap ? 1e3 : e.wreck > 0 ? 1 : 6.5))); const H = camS.h+back, dist = 6.6+sp*.021+(wide < high ? 1.6 : 0); v3.set(e.x-Math.sin(H)*dist, 0, e.z-Math.cos(H)*dist);
     camS.y = camS.snap ? e.y : lerp(camS.y, e.y, 1-Math.exp(-dt*11)); const q = { x: v3.x, z: v3.z, idx: e.idx }; S.tk.locate(q); v3.y = Math.max(camS.y+2.45, q.gy+1.2); camS.snap = false; cam.position.copy(v3); look.set(e.x+Math.sin(H)*7, camS.y+1.15, e.z+Math.cos(H)*7);
-    camS.fov = lerp(camS.fov, 60+clamp(sp/66, 0, 1.3)*13+(e.tail > 0 ? 9 : 0)+(wide < high ? 12 : 0), 1-Math.exp(-dt*4));
+    camS.fov = lerp(camS.fov, 58+clamp(sp/62, 0, 1.3)*17+(e.tail > 0 ? 12 : 0)+(wide < high ? 12 : 0), 1-Math.exp(-dt*(e.tail > 0 ? 7 : 4)));
+    // на скорости камера чуть дрожит от дороги, при ускорении отстаёт и догоняет
+    if (!e.air) camS.shake = Math.max(camS.shake, clamp((sp-40)/30, 0, 1)*.16+(e.tail > 0 ? .22 : 0));
   } else { const r = S.phase === 'race' || S.phase === 'res'; camS.orb += dt*(r ? .3 : .16); const a = e.h+Math.PI*.12+(r ? camS.orb : .52+Math.sin(camS.orb)*.5), D = r ? 8.5 : 7.4; cam.position.set(e.x+Math.sin(a)*D, e.y+(r ? 2.6 : 1.5), e.z+Math.cos(a)*D); look.set(e.x, e.y+.7, e.z); camS.fov = lerp(camS.fov, wide > 860 ? 42 : 54, 1-Math.exp(-dt*5)); camS.snap = true; }
   camS.shake = Math.max(0, camS.shake-dt*1.9); const k = camS.shake*camS.shake*.4; cam.position.x += Math.sin(t*61)*k; cam.position.y += Math.sin(t*73)*k; cam.lookAt(look); cam.rotateZ(chase ? clamp((e.yaw||0)*sp*-.0004, -.035, .035) : 0); if (Math.abs(cam.fov-camS.fov) > .05) { cam.fov = camS.fov; cam.updateProjectionMatrix(); }
   return e;
@@ -52,7 +54,8 @@ V.draw = dt => {
   if (!race && e) { const kx = cam.position.x-e.x, kz = cam.position.z-e.z, L = Math.hypot(kx, kz)||1, px = kx/L, pz = kz/L; G.dyn.add(3, e.x+px*3.4-pz*2.6, e.z+pz*3.4+px*2.6, 7.5, 7.5, KEY, 2.3, 0); G.dyn.add(3, e.x+px*2.6+pz*3.6, e.z+pz*2.6-px*3.6, 6, 6, RIM, 1.5, 0); }
   const sp = e ? Math.hypot(e.vx, e.vz) : 0, live = race && e && !e.fin; fx.update(t, dt, cam, camS.h, live ? clamp((sp-48)/40, 0, .5)+(e.tail > 0 ? .5 : 0) : 0); const foc = e && e.mesh ? e.mesh.position : cam.position; S.w.road.cars(S.ents); S.w.update(t, dt, cam, foc); tags(dt);
   const me = S.me, mine = race && me && !me.fin; if (me) SV.audio.engine(me.car, Math.hypot(me.vx, me.vz), me.ctl.thr||0, mine ? Math.abs(me.vx*Math.cos(me.h)-me.vz*Math.sin(me.h)) : 0, me.tail > 0, mine && !(me.wreck > 0) && !(S.solo && S.pause));
-  G.frame(dt, foc, { blur: live ? clamp((sp-32)/40, 0, 1)*.85+(e.tail > 0 ? .7 : 0) : 0 });
+  if (G.grade) { const u = G.grade.uniforms; u.get('flash').value = scrK; u.get('flashC').value.copy(scrC); scrK = Math.max(0, scrK-dt*2.6); }
+  G.frame(dt, foc, { blur: live ? clamp((sp-32)/40, 0, 1)*.95+(e.tail > 0 ? .8 : 0) : 0 });
 };
 
 /* ---------- сообщения ---------- */
@@ -65,9 +68,11 @@ V.feed = (a, b, w, big) => { const lf = lastF; if (!big && a && lf && lf.a === a
   const d = el('div', big ? 'big' : ''), f = $('feed'), who = (e, s) => { const q = el('b', '', s); q.style.color = `color-mix(in srgb,${hex(e.col)} 62%,#fff)`; return q; }, me = e => e === S.me; if (W[w]) { const i = el('i'); i.innerHTML = SV.icon(w, W[w].col, 4); d.append(i); }
   if (a) d.append(who(a, a.name), big ? ' разбивает ' : ' подбивает ', who(b, SV.acc(b.name))); else d.append(who(b, b.name), W[w] ? ' попадает на свою мину' : ' разбивается'); lastF = !big && a ? { a, w, d, t: now(), n: 1 } : null; if (me(a) || me(b)) d.classList.add('me'); f.append(d); while (f.children.length > 5) f.firstChild.remove(); setTimeout(() => d.remove(), 5000); };
 V.fans = (n, why) => { const e = $('fans'); fS = now() < fT && n ? fS+n : n; fT = now()+1.6; e.textContent = n ? `+${fS} ${why.toLowerCase()}` : why; e.classList.add('on'); };
-V.shake = v => { camS.shake = Math.max(camS.shake, v); }; V.near = e => Math.hypot(e.x-cam.position.x, e.z-cam.position.z) < 130; V.sfx = n => SV.audio.sfx(n);
+V.shake = v => { camS.shake = Math.max(camS.shake, v); };
+// вспышка на весь экран цветом бонуса: подбор, ускорение, попадание
+let scrK = 0; const scrC = new T.Vector3(1,1,1); V.screen = (col, k) => { const c = G.C(col); scrC.set(c.r, c.g, c.b); scrK = Math.max(scrK, k); }; V.near = e => Math.hypot(e.x-cam.position.x, e.z-cam.position.z) < 130; V.sfx = n => SV.audio.sfx(n);
 // попадание: у каждого ветра свой след
-V.hit = (e, w) => { const c = W[w].col; fx.pop(e.x, e.y, e.z, c, w === 1 ? .4 : .8); fx.sparks(e.x, e.y, e.z, w === 1 ? 8 : 18, 11, e.vx*.6, e.vz*.6);
+V.hit = (e, w) => { const c = W[w].col; if (e === S.me) V.screen(c, w === 1 ? .16 : .32); fx.pop(e.x, e.y, e.z, c, w === 1 ? .4 : .8); fx.sparks(e.x, e.y, e.z, w === 1 ? 8 : 18, 11, e.vx*.6, e.vz*.6);
   if (w === 0) fx.swirl(e.x, e.y, e.z, c); else if (w === 1) fx.shards(e.x, e.y, e.z, c, e.vx, e.vz); else if (w === 2) fx.dust(e.x, e.y, e.z, 6); else if (w === 3) fx.bolt(e.x, e.y, e.z, c); else if (w === 4) fx.explode(e.x, e.y, e.z, c, 1.1); };
 
 /* ---------- карта ---------- */

@@ -11,6 +11,9 @@ const LOOK = {
 LOOK.river = { ...LOOK.salt, moonD: [.42,.5,.66], seed: 2.9, cover: .48, lamp: '#ffc38a', hor: [.090,.066,.080] };
 LOOK.taiga = { ...LOOK.pass, moonD: [-.6,.45,.55], seed: 5.3, moonI: 1.3, ground: { kind: 'grass', g: [2.6,.82,8,90], c1: '#6f7d5c', c2: '#8f8a80' } };
 LOOK.cliff = { ...LOOK.light, moonD: [.5,.42,.68], seed: 8.8, moonI: 1.2 };
+LOOK.forest = { ...LOOK.pass, ambU: [.030,.045,.060], ambH: [.036,.046,.050], fogC: [.020,.030,.034], fog: [.0030,.018,.12], moonD: [.35,.55,-.75], moonI: 1.1, exp: 1.55, seed: 3.3, cover: .5, lamp: '#ffb46a', ground: { kind: 'grass', g: [2.6,.84,8,9999], c1: '#5f7048', c2: '#8a8478' } };
+LOOK.ice = { ...LOOK.pass, ambU: [.045,.065,.110], ambH: [.050,.066,.090], ambD: [.040,.050,.070], fogC: [.034,.046,.070], fog: [.0018,.012,.08], moonD: [-.4,.5,.7], moonC: '#c8dcff', moonI: 1.5, exp: 1.3, seed: 6.1, cover: .32, lamp: '#dfe9ff', lampK: 9, shoulder: '#cfd6de', dirt: .95, wet: .62, polar: 1, ground: { kind: 'salt', g: [3,.80,7,9999], c1: '#e4ecf2', c2: '#7f9fb8' } };
+LOOK.gp = { ...LOOK.salt, ambU: [.032,.040,.060], ambH: [.050,.050,.058], fogC: [.030,.032,.042], fog: [.0012,.02,.10], moonD: [.3,.55,.78], moonI: .8, exp: 1.4, seed: 9.4, cover: .3, lamp: '#eef3ff', lampK: 12, shoulder: '#1c1d1f', dirt: .2, ground: { kind: 'grass', g: [2.4,.85,7,9999], c1: '#7f9a5c', c2: '#99938a' } };
 const STEEL = P('#8d9296',.38,.9,0,0), DARK = P('#14161a',.5,.6), CONC = P('#ffffff',.8,0,0,1);
 
 /* Время суток и года поверх ночного вида трассы.
@@ -28,6 +31,7 @@ SV.atmos = (base, tm, ss) => {
   if (ss === 'autumn') { Object.assign(L, { leafA: [2.4,1.15,.35], leafB: [1.9,.55,.22], precip: 'rain', wet: Math.min(L.wet, .5), cover: Math.min(.9, L.cover+.16) }); L.fog[0] *= 1.4; L.ground.c1 = tint(L.ground.c1, [1.25,.95,.6]); if (day) { L.zen = [.20,.24,.30]; L.hor = [.48,.50,.52]; L.moonI = 2.0; L.cloud = [.55,.56,.60]; } }
   if (ss === 'winter') { Object.assign(L, { leafA: [2.6,2.7,2.9], leafB: [2.2,2.3,2.5], snow: 1, precip: 'snow', shoulder: '#cfd4da', dirt: .95, wet: Math.max(L.wet, .6) }); L.fog[0] *= 1.3; L.ambD = L.ambD.map(v => v*3); if (day) L.exp = .82; }
   if (ss === 'spring') { Object.assign(L, { leafA: [1.6,1.95,1.2], leafB: [2.4,1.75,1.95] }); L.ground.c1 = tint(L.ground.c1, [.95,1.12,.9]); }
+  if (base.polar) { L.snow = 1; L.shoulder = '#cfd6de'; L.wet = Math.max(L.wet, .62); L.leafA = [2.6,2.7,2.9]; L.precip = tm === 'day' && ss !== 'winter' ? '' : 'snow'; L.aurora = tm === 'night' ? 1 : tm === 'day' ? 0 : .35; }
   L.fog[2] *= L.glow; return L;
 };
 // стрелки на поворотах: светодиодные щиты, огонь бежит в сторону поворота
@@ -52,13 +56,16 @@ SV.buildWorld = (track, tm, ss) => {
   const fbm = (x, z, o) => { let a = .5, s = 0; for (let i = 0; i < o; i++) { s += a*vn(x,z); const t = x*.8-z*.6; z = (x*.6+z*.8)*2.03+5.1; x = t*2.03+1.7; a *= .5; } return s; }, ridge = (x, z, o) => { let a = .55, s = 0, w = 1; for (let i = 0; i < o; i++) { let n = 1-Math.abs(vn(x,z)*2-1); n = n*n*w; s += a*n; w = clamp(n*1.8,0,1); const t = x*.8-z*.6; z = (x*.6+z*.8)*2.1+3.3; x = t*2.1+8.1; a *= .5; } return s; };
   const wild = (x, z, d) => { const b = idw(x, z); if (key === 'salt') return b-.2+(fbm(x*.02,z*.02,3)-.5)*1.2*smooth(60,160,d);
     if (key === 'light') { const s = Math.max(smooth(x1-126,x1+24,x+Math.sin(z*.012)*36), smooth(x0-15,x0-150,x+Math.cos(z*.014)*30), smooth(hz+25,hz+155,Math.abs(z-cz+Math.sin(x*.01)*30))); return lerp(b+(fbm(x*.012,z*.012,5)-.42)*34*smooth(W+8,120,d), -16, s)+(ridge(x*.02,z*.02,4)-.4)*12*s*(1-s)*3; }
+    if (key === 'forest') return b+(fbm(x*.011,z*.011,5)-.45)*24*smooth(W+8,140,d)+(fbm(x*.05,z*.05,3)-.5)*4*smooth(W+6,40,d);
+    if (key === 'circuit') return b-.15+(fbm(x*.01,z*.01,3)-.5)*1.4*smooth(80,200,d)+Math.pow(fbm(x*.004,z*.004,4),2)*60*smooth(300,600,Math.hypot(x-cx,z-cz));
+    if (key === 'ice') { const R = Math.hypot(x-cx, z-cz); return b+(fbm(x*.008,z*.008,5)-.42)*28*smooth(W+10,170,d)+(ridge(x*.03,z*.03,3)-.5)*5*smooth(W+8,60,d)+Math.pow(ridge(x*.0028,z*.0028,6),1.2)*240*smooth(260,720,R); }
     const R = Math.hypot(x-cx, z-cz); return b+(ridge(x*.0085+3,z*.0085,6)*62-15)*smooth(W+9,115,d)+(fbm(x*.05,z*.05,3)-.5)*7*smooth(W+7,40,d)+Math.pow(ridge(x*.0026,z*.0026,6),1.15)*285*smooth(210,760,R); };
   // мосты: под настилом земля уходит вниз оврагом поперёк дороги, но не там, где рядом проходит другой участок трассы
   const BR = (track.def.bridges || []).map(([a, b, dep]) => { const s0 = a*track.L, s1 = b*track.L, p = track.at((s0+s1)/2, 0); return { s0, s1, half: (s1-s0)/2, dep, x: p.x, z: p.z, y: p.y, a: p.a, sn: Math.sin(p.a), cs: Math.cos(p.a), wl: 0, wr: 0 }; });
   const inBr = (s, pad) => BR.some(b => { const q = track.gap(b.s0-(pad||0), s); return q >= 0 && q <= b.s1-b.s0+2*(pad||0); });
   for (const b of BR) for (const sg of [1,-1]) { let k = 0; for (; k < 300; k += 6) { const px = b.x+b.cs*k*sg, pz = b.z-b.sn*k*sg, [dd, ii] = near(px, pz); if (dd < W+45 && !inBr(ii*track.ds, 10)) break; } if (sg > 0) b.wl = Math.max(30, k-40); else b.wr = Math.max(30, k-40); }
   const carve = (x, z, d, i) => { let c = 0; for (const b of BR) { const dx = x-b.x, dz = z-b.z, al = dx*b.sn+dz*b.cs, la = dx*b.cs-dz*b.sn; if (Math.abs(al) > b.half+2) continue; const e = la > 0 ? smooth(b.wl, b.wl-50, la) : smooth(b.wr, b.wr-50, -la); if (e <= 0) continue; c = Math.max(c, b.dep*smooth(b.half+2, b.half*.4, Math.abs(al))*e*(inBr(i*track.ds, 8) ? 1 : smooth(W+12, W+55, d))); } return c; };
-  const groundAt = (x, z) => { const [d, i] = near(x, z); return lerp(track.y[i]-.55, wild(x, z, d), smooth(W+(key === 'salt' ? 26 : 9), W+(key === 'salt' ? 90 : key === 'pass' ? 46 : 60), d))-(BR.length ? carve(x, z, d, i) : 0); };
+  const groundAt = (x, z) => { const [d, i] = near(x, z); return lerp(track.y[i]-.55, wild(x, z, d), smooth(W+(key === 'salt' || key === 'circuit' ? 26 : key === 'ice' ? 12 : 9), W+(key === 'salt' || key === 'circuit' ? 90 : key === 'pass' || key === 'forest' ? 46 : 60), d))-(BR.length ? carve(x, z, d, i) : 0); };
   L.moonDv = new T.Vector3(...L.moonD).normalize();
   // сетка: возле трассы частая, дальше редеет
   { const ax = (a, b) => { const st = key === 'salt' ? 11 : 6.5, o = [], c = (a+b)/2, h = (b-a)/2+110; for (let q = 0; q < h; q += st) o.push(q); let q = h, s = st; while (q < 1500) { o.push(q); s *= 1.22; q += s; } o.push(1700); return [...o.slice(1).reverse().map(v => c-v), ...o.map(v => c+v)]; }, X = ax(x0,x1), Z = ax(z0,z1), nx = X.length, nz = Z.length, pos = new Float32Array(nx*nz*3), idx = [];
@@ -76,12 +83,12 @@ SV.buildWorld = (track, tm, ss) => {
     if (key === 'salt') { ext([[W+4.75,.02],[W+4.78,.16],[W+5,.18],[W+11.6,.18]], (s, i) => i === 2 ? P('#8a857c',.62,0,0,1) : P('#c9c4b8',.6,0,0,1), sd, 0, track.L, 2.2); ext([[W+11.6,.18],[W+11.7,-.9]], CONC, sd, 0, track.L, 4.4);
       ext([[W+4.42,.02],[W+4.42,.10],[W+4.56,.30],[W+4.62,.84],[W+4.76,.84],[W+4.82,.30],[W+4.96,.10],[W+4.96,.02]], (s, i) => i === 2 && (s/2.2|0)%6 < 1 ? P('#e8b21a',.5,0,0,1) : P('#d6d2c8',.72,0,0,1), sd, 0, track.L, 2.2);
       ext([[W+4.66,1.16],[W+4.62,1.12],[W+4.66,1.08],[W+4.72,1.08],[W+4.76,1.12],[W+4.72,1.16],[W+4.66,1.16]], STEEL, sd, 0, track.L, 2.2); for (let s = 1; s < track.L; s += 2.2*2) bxAt(s, sd*(W+4.69), .84, .06, .28, .06, STEEL, { faces: 'fblr' }); }
-    else { const soil = key === 'pass' ? P('#39342c',.95,0,0,1) : P('#4a463c',.95,0,0,1); { let a = 0; for (const b of BR.slice().sort((p, q) => p.s0-q.s0)) { if (b.s0-2 > a) ext([[W+4.7,-.005],[W+7,-.10],[W+13,-1.15]], soil, sd, a, b.s0-2, 2.6); a = b.s1+2; } if (a < track.L) ext([[W+4.7,-.005],[W+7,-.10],[W+13,-1.15]], soil, sd, a, track.L, 2.6); }
+    else { const soil = key === 'pass' || key === 'forest' ? P('#39342c',.95,0,0,1) : key === 'circuit' ? P('#4f6a36',.95,0,0,.3) : key === 'ice' ? P('#c8d4de',.7,0,0,.5) : P('#4a463c',.95,0,0,1); { let a = 0; for (const b of BR.slice().sort((p, q) => p.s0-q.s0)) { if (b.s0-2 > a) ext([[W+4.7,-.005],[W+7,-.10],[W+13,-1.15]], soil, sd, a, b.s0-2, 2.6); a = b.s1+2; } if (a < track.L) ext([[W+4.7,-.005],[W+7,-.10],[W+13,-1.15]], soil, sd, a, track.L, 2.6); }
       const w = [[W+4.50,.44],[W+4.42,.47],[W+4.42,.53],[W+4.50,.58],[W+4.50,.63],[W+4.42,.68],[W+4.42,.74],[W+4.50,.77]]; ext(w, STEEL, sd, 0, track.L, 2.6); ext(w.map(p => [p[0]+.012,p[1]]).reverse(), P('#6d7276',.5,.85), sd, 0, track.L, 2.6);
       for (let s = 1; s < track.L; s += 4) { bxAt(s, sd*(W+4.62), -.3, .15, 1.08, .09, STEEL, { faces: 'fblr' }); if ((s/4|0)%2) bxAt(s, sd*(W+4.40), .56, .02, .09, .10, P(sd > 0 ? '#ffd9b0' : '#ff5038',.2,0,.02), { faces: 'lrfb' }); } }
   }
   /* --- фонари --- */
-  const lampGap = key === 'pass' ? 64 : key === 'salt' ? 34 : 42, nL = Math.round(track.L/lampGap), lc = C(L.lamp), lk = L.lampK;
+  const lampGap = key === 'pass' || key === 'forest' ? 64 : key === 'salt' ? 34 : key === 'circuit' ? 46 : key === 'ice' ? 56 : 42, nL = Math.round(track.L/lampGap), lc = C(L.lamp), lk = L.lampK;
   for (let i = 0; i < nL; i++) { const s = (i+.5)*track.L/nL, sd = i&1 ? 1 : -1, H = 8.6, d = W+5.5, p = track.at(s, sd*d), q = track.at(s, sd*(d-2.9)), m = track.at(s, sd*(d-1.1)), o = at(s).prop; o.box(p.x,p.y-.4,p.z,p.a,.42,.9,.42,CONC,{ taper: .8 }); o.tube([p.x,p.y+.4,p.z],[p.x,p.y+H-.9,p.z],.11,.07,7,DARK); o.tube([p.x,p.y+H-.9,p.z],[m.x,p.y+H-.1,m.z],.07,.055,6,DARK); o.tube([m.x,p.y+H-.1,m.z],[q.x,p.y+H+.08,q.z],.055,.045,6,DARK);
     const cold = key === 'light' && i%3 === 0, c = cold ? C('#cfe2ff') : lc; o.box(q.x,p.y+H,q.z,p.a+Math.PI/2,.34,.10,.92,DARK); o.box(q.x,p.y+H-.03,q.z,p.a+Math.PI/2,.26,.03,.78,P(c,.4,0,.62),{ faces: 'fblru' }); spots.push([0,q.x,q.z,25,25,c,lk*(cold ? .8 : 1),0]); lampPos.push({ x: q.x, z: q.z, h: H }); }
 
@@ -91,7 +98,7 @@ SV.buildWorld = (track, tm, ss) => {
   { const K2 = Array.from({ length: N }, (_, j) => (track.k[(j+N-1)%N]+track.k[j]+track.k[(j+1)%N])/3), thr = .0105, runs = []; let j0 = 0; while (j0 < N && Math.abs(K2[j0]) > thr) j0++; let run = null;
     for (let q = 0; q <= N; q++) { const j = (j0+q)%N, on = q < N && Math.abs(K2[j]) > thr; if (on && !run) run = { a: j0+q, sum: 0 }; if (on) run.sum += K2[j]; if (!on && run) { run.b = j0+q; if (run.b-run.a >= 3) runs.push(run); run = null; } }
     for (const r of runs) { const left = r.sum > 0, out = left ? -1 : 1; let ph = 0; for (let s = r.a*track.ds-32; s <= r.b*track.ds+4; s += 9) { if (!inBr(s, 4)) led(s, out*(W+5.1), 1.15, 1.45, 1.0, ph, left ? -1 : 1); ph++; } } }
-  for (const f of [.17,.44,.70]) { const s = f*track.L; for (const u of [-1,1]) { const p = track.at(s, u*(W+5.3)); at(s).prop.tube([p.x,p.y-.2,p.z],[p.x,p.y+7.4,p.z],.16,.13,8,STEEL); } for (const y of [6.2,7.3]) { const a = track.at(s,-W-5.3), b = track.at(s,W+5.3); at(s).prop.tube([a.x,a.y+y,a.z],[b.x,b.y+y,b.z],.08,.08,6,STEEL); } boardAt(s-.2, W*.42, 5.6, 6.2, 2.45, 'd_'+tkey, .10, 0); }
+  for (const f of [.17,.44,.70]) { const s = f*track.L; for (const u of [-1,1]) { const p = track.at(s, u*(W+5.3)); at(s).prop.tube([p.x,p.y-.2,p.z],[p.x,p.y+7.4,p.z],.16,.13,8,STEEL); } for (const y of [6.2,7.3]) { const a = track.at(s,-W-5.3), b = track.at(s,W+5.3); at(s).prop.tube([a.x,a.y+y,a.z],[b.x,b.y+y,b.z],.08,.08,6,STEEL); } boardAt(s-.2, W*.42, 5.6, 6.2, 2.45, S.board['d_'+tkey] ? 'd_'+tkey : 'd_gen', .10, 0); }
   { const s = .5, o = at(s).prop; for (const u of [-1,1]) { const p = track.at(s, u*(W+5.6)); o.box(p.x,p.y-.3,p.z,p.a,1.1,8.6,1.1,DARK,{ taper: .8 }); o.box(p.x,p.y+.2,p.z,p.a,1.14,.06,1.14,P('#ff4a22',.4,0,.12)); for (let k = 0; k < 7; k++) { const e = track.at(s-.5, u*(W+5.6)); o.box(e.x,e.y+1+k*.95,e.z,e.a,.12,.6,.05,P(k%2 ? '#ff5a2a' : '#ffe2c0',.4,0,.14)); } spots.push([3,p.x,p.z,13,13,C('#ff7a40'),1.6,0]); }
     const a = track.at(s,0); o.box(a.x,a.y+7.5,a.z,a.a,(W+5.6)*2,1.5,.7,DARK); const w = Math.min(15, W*1.35), h = w*S.board.banner.a; boardAt(s-.42, 0, 7.5+(1.5-h)/2-.05, w, h, 'banner', 1.7, 0, { noback: 1 }); spots.push([3,a.x,a.z,15,9,C('#ffe6c8'),1.2,a.a]); }
 
@@ -175,6 +182,32 @@ SV.buildWorld = (track, tm, ss) => {
     // суда на рейде
     for (let i = 0; i < 5; i++) { const a = -.6+i*1.35, R = 420+rnd()*160, x = cx+Math.cos(a)*R, z = cz+Math.sin(a)*R, r = rnd()*6.28; if (groundAt(x,z) > -3) continue; const l = 50+rnd()*50; decor.box(x,-1,z,r,11,8,l,P('#232a33',.5,.3)); decor.box(x-Math.sin(r)*l*.36,7,z-Math.cos(r)*l*.36,r,9,10,9,P('#c9c6bd',.5)); for (let k = 0; k < 7; k++) lightP(x+Math.sin(r)*l*(k/7-.45), 11+(k === 0 ? 9 : 0), z+Math.cos(r)*l*(k/7-.45), C('#ffdfae'), 2.4); }
     { const wm = SV.waterMat(), m = new T.Mesh(new T.PlaneGeometry(3400,3400).rotateX(-Math.PI/2), wm); m.position.set(cx,0,cz); m.layers.set(3); m.frustumCulled = false; g.add(m); trash.push(wm); }
+  }
+  const rocks = (n, col) => { for (let i = 0; i < n; i++) { const s = rnd()*track.L, sd = rnd() < .5 ? 1 : -1, d = W+7.5+rnd()*9, p = track.at(s, sd*d); if (near(p.x,p.z)[0] < W+6.5) continue; const r = .5+rnd()*1.5, q = at(s).prop, y = groundAt(p.x,p.z), RK = P(col,.85,0,0,.9), ph = rnd()*9, pt = (u, v) => { const k = 1+.35*(vn(Math.cos(u)*2+ph, Math.sin(u)*2+v*3)-.5)*2; return [p.x+Math.cos(u)*Math.cos(v)*r*k*1.2, y+Math.sin(v)*r*k*.85, p.z+Math.sin(u)*Math.cos(v)*r*k]; }, nn = (u, v) => [Math.cos(u)*Math.cos(v), Math.sin(v), Math.sin(u)*Math.cos(v)]; for (let a = 0; a < 8; a++) for (let b = -1; b < 3; b++) { const u0 = a/8*6.283, u1 = (a+1)/8*6.283, v0 = b*.5236, v1 = (b+1)*.5236; q.quad(pt(u1,v0),pt(u0,v0),pt(u0,v1),pt(u1,v1),RK,[nn(u1,v0),nn(u0,v0),nn(u0,v1),nn(u1,v1)]); } } };
+  if (key === 'forest') {
+    // густой смешанный лес вплотную к дороге, избушки, валуны и светлячки
+    for (const [f, sd, n] of [[.04,-1,2],[.41,1,2],[.70,-1,3]]) { let s = f*track.L; for (let i = 0; i < n; i++) { const w = 8+rnd()*5; house(s+w/2, sd, w, 7+rnd()*3, 5.5+rnd()*2.5, 2, 9+rnd()*4, i === 0 ? 1 : 0); s += w+6+rnd()*10; } }
+    scatter(hi ? 2300 : 1250, 7.2, 210, (x,y,z,d) => { if (fbm(x*.03,z*.03,3) < .30-.08*(d < 30)) return false; plant(rnd() < .55 ? 'pine' : 'leaf', x, z, (d < 25 ? .85 : .95)+rnd()*1.05, y); });
+    rocks(70, '#7a776e');
+    for (let i = 0; i < (hi ? 260 : 140); i++) { const s = rnd()*track.L, sd = rnd() < .5 ? 1 : -1, p = track.at(s, sd*(W+8+rnd()*30)); lightP(p.x, groundAt(p.x,p.z)+.6+rnd()*2.4, p.z, C(rnd() < .8 ? '#d6ff7a' : '#ffe9a0'), .35+rnd()*.5); }
+  }
+  if (key === 'ice') {
+    // ледяные глыбы, полярная станция с мачтой, флажки вдоль трассы
+    const ICE = P('#a9d6ec',.12,0,0,.15), ICE2 = P('#d8eef8',.35,0,0,.2);
+    for (let i = 0; i < (hi ? 170 : 100); i++) { const s = rnd()*track.L, sd = rnd() < .5 ? 1 : -1, D = W+10+Math.pow(rnd(),.7)*70, p = track.at(s, sd*D); if (near(p.x,p.z)[0] < W+8) continue; const y = groundAt(p.x,p.z), h = 3+Math.pow(rnd(),1.6)*16, w = 2.5+rnd()*7; decor.box(p.x, y-1.5, p.z, rnd()*6.28, w, h+1.5, 2+rnd()*6, rnd() < .6 ? ICE : ICE2, { taper: .35+rnd()*.5 }); }
+    { const s = .3*track.L, sd = 1; let q = s; for (let i = 0; i < 5; i++) { const p = track.at(q, sd*(W+16+(i%2)*7)); if (fits(p.x, p.z, p.a, 2.44, 12.2, 10)) { const y = groundAt(p.x,p.z); for (let k = 0; k < 1+(i%2); k++) K.house(at(q).fac, p.x, y-.2+k*2.6, p.z, p.a, 2.44, 2.59, 12.19, 3, i*.17+.05, 0, 0); } q += 14; }
+      const p = track.at(s+30, sd*(W+34)), y = groundAt(p.x,p.z); decor.tube([p.x,y-1,p.z],[p.x,y+34,p.z],.45,.1,6,P('#c8341f',.5,.3)); for (const k of [12,23,34]) { decor.box(p.x,y+k,p.z,0,.6,.45,.6,P('#ff2a18',.4,0,.6)); lightP(p.x,y+k,p.z,C('#ff3a20'),3); } spots.push([3,p.x,p.z,30,30,C('#ffd9b0'),1.2,0]); }
+    for (let s = 6; s < track.L; s += 23) for (const sd of [1,-1]) { const p = track.at(s, sd*(W+6.2)); at(s).prop.tube([p.x,p.y-.2,p.z],[p.x,p.y+1.9,p.z],.03,.03,4,DARK); at(s).prop.box(p.x+Math.sin(p.a)*.3,p.y+1.55,p.z+Math.cos(p.a)*.3,p.a+Math.PI/2,.02,.34,.55,P((s/23|0)%2 ? '#e8432e' : '#f2b21d',.6,0,.04)); }
+  }
+  if (key === 'circuit') {
+    // боксы вдоль стартовой прямой, трибуны, мачты с прожекторами, шины на виражах
+    { let s = .015*track.L; while (s < .125*track.L) { const w = 16; house(s+w/2, -1, w, 13, 9, 0, 9.5, 1); s += w+.6; } }
+    const CROWD = ['#7a2a24','#2a3f6a','#c8b048','#e6e2da','#3a6a3c','#5a3a6a','#c86a2a'], stand = (s0, len, sd) => { for (let s = s0; s < s0+len; s += 12) { const p = track.at(s+6, sd*(W+14)); if (!fits(p.x, p.z, p.a, 12, 14, 7)) continue; for (let k = 0; k < 7; k++) { bxAt(s+6, sd*(W+8.5+k*1.5), k*.95, 1.5, .95, 12, P(CROWD[(k*3+(s/12|0))%CROWD.length],.92)); }
+      bxAt(s+6, sd*(W+19.5), 0, 1, 9.5, 12, CONC); bxAt(s+6, sd*(W+13.5), 9.5, 13, .3, 12.2, P('#d8d8d8',.4,.5)); spots.push([2, ...(() => { const q = track.at(s+6, sd*(W+9)); return [q.x, q.z]; })(), 12, 14, C('#fff1d8'), 1.2, p.a+(sd > 0 ? -Math.PI/2 : Math.PI/2)]); } };
+    stand(.88*track.L, .1*track.L, 1); stand(.015*track.L, .1*track.L, 1); stand(.42*track.L, .06*track.L, -1); stand(.62*track.L, .06*track.L, 1);
+    for (let s = 20; s < track.L; s += 85) { const sd = (s/85|0)%2 ? 1 : -1, p = track.at(s, sd*(W+15)); if (near(p.x,p.z)[0] < W+13) continue; const y = groundAt(p.x,p.z), H = 24, o = at(s).prop; o.tube([p.x,y-1,p.z],[p.x,y+H,p.z],.35,.2,7,STEEL); o.box(p.x,y+H,p.z,p.a,4,1.6,.4,DARK); for (const u of [-1.4,0,1.4]) o.box(p.x+Math.cos(p.a)*u,y+H+.2,p.z-Math.sin(p.a)*u,p.a,.9,.9,.12,P('#f4f8ff',.3,0,.9),{ faces: 'fb' }); const q = track.at(s, -sd*4); spots.push([0,q.x,q.z,38,38,C('#eef3ff'),L.lampK*1.1,0]); }
+    for (let i = 0; i < N; i += 2) if (Math.abs(track.k[i]) > .02) { const out = track.k[i] > 0 ? -1 : 1, s = i*track.ds; for (let k = 0; k < 2; k++) { const p = track.at(s, out*(W+5.4+k*.62)); at(s).prop.tube([p.x,p.y-.1,p.z],[p.x,p.y+.55,p.z],.34,.34,8,P(k ? '#e8e4dc' : '#1a1a1c',.85)); } }
+    scatter(hi ? 220 : 120, 40, 260, (x,y,z) => plant('leaf', x, z, .9+rnd()*.6, y));
   }
   if (key === 'pass') {
     for (const [f, sd, n] of [[.03,1,3],[.33,-1,3],[.60,1,3],[.94,-1,4]]) { let s = f*track.L; for (let i = 0; i < n; i++) { const w = 9+rnd()*6; house(s+w/2, sd, w, 8+rnd()*4, 6.5+rnd()*4, 2, 9+rnd()*3, i === 0 ? 1 : 0); s += w+4+rnd()*8; } }
