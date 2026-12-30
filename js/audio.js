@@ -4,7 +4,8 @@
 const SV = window.SV; let A = null, on = true, master, mus, eng, nz, step = 0, next = 0, hot = false, fin = false;
 const freq = n => 440*Math.pow(2, (n-69)/12);
 function init() {
-  if (A) { if (A.state === 'suspended') A.resume(); return; }
+  // Safari на iPhone после звонка или блокировки ставит состояние interrupted, а не suspended
+  if (A) { if (A.state !== 'running' && A.state !== 'closed') { const p = A.resume(); if (p && p.catch) p.catch(() => {}); } return; }
   try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
   const cmp = A.createDynamicsCompressor(); master = A.createGain(); master.gain.value = on ? .8 : 0; master.connect(cmp); cmp.connect(A.destination); mus = A.createGain(); mus.gain.value = .2; mus.connect(master);
   const buf = A.createBuffer(1, A.sampleRate*2, A.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2-1; nz = buf;
@@ -36,7 +37,7 @@ const S = {
 };
 const VOICE = [[1,2.01,.5],[1,1.5,.5],[.62,1.24,.5],[1.18,2.4,.6],[.7,1.05,.5],[1.08,1.62,.5]]; // тембр мотора по машинам
 SV.audio = {
-  init, sfx(n, v) { if (A && on && S[n] && A.state === 'running') S[n](A.currentTime+.005, v); }, mode(h) { hot = h; fin = false; }, last(v) { fin = v; },
+  init, wake() { if (A) init(); }, sfx(n, v) { if (A && on && S[n] && A.state === 'running') S[n](A.currentTime+.005, v); }, mode(h) { hot = h; fin = false; }, last(v) { fin = v; },
   get on() { return on; }, toggle() { on = !on; if (A) master.gain.setTargetAtTime(on ? .8 : 0, A.currentTime, .05); return on; },
   engine(car, sp, thr, slip, boost, live) { if (!eng) return; const t = A.currentTime, k = SV.CARS[car], f = Math.min(1.25, sp/k.max), gear = Math.min(4, Math.floor(f*5)), r = (f*5-gear), rpm = live ? 48+(.34+r*.66)*92+gear*9+(boost ? 16 : 0) : 0, v = VOICE[car]; eng.o1.frequency.setTargetAtTime(rpm*v[0], t, .045); eng.o2.frequency.setTargetAtTime(rpm*v[0]*v[1], t, .045); eng.o3.frequency.setTargetAtTime(rpm*v[0]*v[2], t, .045); eng.lp.frequency.setTargetAtTime(320+thr*900+f*700, t, .06); eng.g.gain.setTargetAtTime(live ? .05+thr*.045 : 0, t, .08); eng.wind.g.gain.setTargetAtTime(live ? f*f*.11 : .012, t, .15); eng.wind.fl.frequency.setTargetAtTime(420+f*900, t, .2); eng.skid.g.gain.setTargetAtTime(live ? Math.min(.16, Math.max(0, slip-5)*.012) : 0, t, .05); eng.gust.g.gain.setTargetAtTime(live && boost ? .4 : 0, t, .08); },
 };
