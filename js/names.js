@@ -4,30 +4,30 @@
 (function () {
 'use strict';
 const SV = window.SV, T = THREE, G = SV.gfx, K = SV.kit, S = SV.game, { clamp } = SV, C = G.C, P = K.P;
-const NAMES = SV.NAMES = [['Эмиль', '#ff2d7a'], ['Саидамир', '#19d3ff'], ['Акмаль', '#ffa51f'], ['Азиз', '#6dff3a'], ['Нозим', '#a45cff'], ['Азамат', '#ff4a26'], ['Амини Йеган|объект', '#3f86ff']];
+const NAMES = SV.NAMES = [['Эмиль', '#ff2d7a'], ['Саидамир', '#19d3ff'], ['Акмаль', '#ffa51f'], ['Азиз', '#6dff3a'], ['Нозим', '#a45cff'], ['Азамат', '#ff4a26'], ['Рустам', '#25f0b0'], ['Амини Йеган|объект', '#3f86ff']];
 const N = SV.names = { list: [] }, CW = 1024, CH = 256;
 let tex, mat, geo;
 
-/* красный канал — имя, зелёный — мягкое сияние вокруг, синий — рамка */
+/* красный канал — буквы: у края вполсилы, в середине в полную; зелёный — слабое сияние вокруг; синий — рамка.
+   Буквы нарочно не ярче единицы: иначе свечение экрана заливает промежутки и имя превращается в белое пятно */
 function draw() {
-  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = CW; c.height = CH*NAMES.length; x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'lighter'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = x.lineCap = 'round';
+  const Z = G.tier > 1 && G.maxTex >= CH*NAMES.length*2 ? 2 : 1, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = CW*Z; c.height = CH*NAMES.length*Z; x.scale(Z, Z); x.fillStyle = '#000'; x.fillRect(0, 0, CW, CH*NAMES.length); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = x.lineCap = 'round';
   NAMES.forEach(([n], i) => {
     const rows = n.toUpperCase().split('|'), y = i*CH, two = rows.length > 1; x.save(); x.beginPath(); x.rect(0, y, CW, CH); x.clip();
-    rows.forEach((s, j) => {
-      x.font = '700 100px "Unbounded",sans-serif'; const px = Math.min(two ? 104 : 196, 100*(CW-130)/x.measureText(s).width); x.font = `700 ${px}px "Unbounded",sans-serif`; const m = x.measureText('Н'), by = y+CH*(two ? .325+.36*j : .5)+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
-      x.shadowColor = '#0f0'; x.shadowBlur = two ? 34 : 70; x.fillStyle = '#060'; x.fillText(s, CW/2, by); x.shadowBlur = 0;
-      x.fillStyle = 'rgba(255,0,0,.42)'; x.fillText(s, CW/2, by);
-      for (const [b, a, w] of [[24,.45,10],[0,.55,8],[0,.6,3.5]]) { const z = two ? .62 : 1; x.shadowColor = x.strokeStyle = '#f00'; x.shadowBlur = b*z; x.globalAlpha = a; x.lineWidth = w*z; x.strokeText(s, CW/2, by); } x.shadowBlur = 0; x.globalAlpha = 1;
-    });
-    for (const [b, a, w] of [[22,.5,7],[0,.8,5]]) { x.shadowColor = x.strokeStyle = '#00f'; x.shadowBlur = b; x.globalAlpha = a; x.lineWidth = w; x.beginPath(); x.roundRect(22, y+22, CW-44, CH-44, 34); x.stroke(); }
+    const set = (px, s) => { x.font = `600 ${px}px "Unbounded",sans-serif`; if ('letterSpacing' in x) x.letterSpacing = px*.09+'px'; return x.measureText(s).width; };
+    const L = rows.map((s, j) => { const px = Math.min(two ? 92 : 172, 100*(CW-150)/set(100, s)); set(px, s); const m = x.measureText('Н'); return { s, px, x: CW/2+px*.045, y: y+CH*(two ? .335+.35*j : .5)+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2 }; });
+    x.globalCompositeOperation = 'lighter'; for (const q of L) { set(q.px, q.s); x.shadowColor = '#0f0'; x.shadowBlur = q.px*.22*Z; x.fillStyle = '#0f0'; x.fillText(q.s, q.x, q.y); } x.shadowBlur = 0;
+    // сами буквы кладём поверх сияния, чтобы внутри них и на границе оно не прибавлялось
+    x.globalCompositeOperation = 'source-over'; for (const q of L) { set(q.px, q.s); x.strokeStyle = '#700'; x.lineWidth = q.px*.075; x.strokeText(q.s, q.x, q.y); x.fillStyle = '#f00'; x.fillText(q.s, q.x, q.y); }
+    x.globalCompositeOperation = 'lighter'; for (const [b, a, w] of [[14,.4,6],[0,.9,5]]) { x.shadowColor = x.strokeStyle = '#00f'; x.shadowBlur = b*Z; x.globalAlpha = a; x.lineWidth = w; x.beginPath(); x.roundRect(20, y+20, CW-40, CH-40, 32); x.stroke(); }
     x.restore();
   });
   tex = new T.CanvasTexture(c); tex.anisotropy = G.aniso; tex.colorSpace = T.NoColorSpace;
   mat = G.shader({ transparent: true, depthWrite: false, side: T.FrontSide, ...G.ADD, uniforms: { tN: { value: tex }, uMv: { value: SV.show.still ? 0 : 1 } },
     vertexShader: 'attribute vec4 aC; varying vec2 vQ; varying vec4 vC; void main(){ vQ=uv; vC=aC; gl_Position=projectionMatrix*svPlace(modelMatrix*vec4(position,1.)); }',
     fragmentShader: `varying vec2 vQ; varying vec4 vC; uniform sampler2D tN; uniform float uMv; void main(){ if(uPass>.5&&uPass<1.5&&vW.y<vH) discard; float k=floor(vC.a),x=vQ.x; vec3 t=texture2D(tN,vec2(x,1.-(k+1.-vQ.y)/${NAMES.length}.)).rgb; float L=length(vW-cameraPosition);
-     float q=fract(uT*.083+k*.171),z=step(q,.045)*uMv; float fl=1.-z*.75*step(.45,svH1(vec2(floor(uT*17.),k))); float sq=(fract(uT*.21+k*.31)*1.6-.3-x)*8.; float sw=exp(-sq*sq)*uMv;
-     vec3 w=vec3(1.,.96,.93),c=(vC.rgb*(t.r*3.4+t.g*.6)+mix(vC.rgb,w,.45)*pow(max(t.r,0.),7.)*1.5)*fl*(1.+.9*sw); float an=atan(vQ.y-.4999,(x-.4999)*4.)/6.2832; float run=smoothstep(.2,.95,.5+.5*cos((an*5.-uT*.5*uMv)*6.2832)); c+=(vC.brg*.55+vC.rgb*.45)*t.b*(.7+1.9*run)+w*pow(max(t.b,0.),5.)*run*.6;
+     float q=fract(uT*.083+k*.171),z=step(q,.045)*uMv; float fl=1.-z*.45*step(.45,svH1(vec2(floor(uT*17.),k))); float rim=min(1.,t.r*2.2),core=smoothstep(.5,.95,t.r);
+     vec3 w=vec3(1.,.97,.94),c=(vC.rgb*rim*(1.-core)*.85+mix(vC.rgb,w,.62)*core*.95+vC.rgb*t.g*(1.-rim)*.10)*fl*mix(1.25,1.,uNight); float an=atan(vQ.y-.4999,(x-.4999)*4.)/6.2832; float run=smoothstep(.2,.95,.5+.5*cos((an*5.-uT*.5*uMv)*6.2832)); c+=(vC.brg*.55+vC.rgb*.45)*t.b*(.45+1.1*run);
      c*=exp(-L*uFog.x*.55)*(uPass>.5?1.7:1.); gl_FragColor=vec4(c,uPass>.5&&uPass<1.5?clamp(max(c.r,max(c.g,c.b)),0.,1.)*.6:0.); }` });
 }
 
@@ -41,7 +41,7 @@ function spots(tk, rnd) {
   const bend = s => Math.abs(SV.angDiff(tk.at(s, 0).a-tk.at(s-75, 0).a)), all = []; for (let s = 6; s < L; s += 5) if (clear(s)) all.push(s);
   for (let i = all.length-1; i > 0; i--) { const j = Math.floor(rnd()*(i+1)); [all[i], all[j]] = [all[j], all[i]]; }
   // сперва ищем прямые участки подальше друг от друга, потом условия ослабляются
-  const r = []; for (const [gap, b] of [[L/8,.35],[L/10,.6],[L/14,1],[34,9]]) for (const s of all) if (r.length < NAMES.length && bend(s) < b && r.every(q => far(s, q, gap))) r.push(s); return r;
+  const r = []; for (const [gap, b] of [[L/8,.35],[L/10,.6],[L/14,1],[L/16,9],[L/20,9],[34,9]]) for (const s of all) if (r.length < NAMES.length && bend(s) < b && r.every(q => far(s, q, gap))) r.push(s); return r;
 }
 
 N.place = seed => {
