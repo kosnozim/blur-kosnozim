@@ -1,7 +1,7 @@
 // полная гонка без браузера: баланс бонусов, аварии, круги
 const G=require('path').join(__dirname,'../js/');require(G+'core.js');require(G+'rules.js');const SV=globalThis.SV,S=SV.game,R=SV.rules;
 let T=0;SV.now=()=>T;const noop=()=>{},P=new Proxy({},{get:()=>noop});const feed=[];
-SV.view={fx:P,addCar:noop,delCar:noop,near:()=>false,sfx:noop,fans:noop,toast:noop,shake:noop,count:noop,hit:noop,finish:noop,feed:(a,b,w,k)=>feed.push((a?a.name:'—')+(k?' разбил ':' подбил ')+b.name+' ['+(SV.WINDS[w]||{name:'борт'}).name+']'),results(){S.phase='res'}};
+SV.view={fx:P,addCar:noop,delCar:noop,near:()=>false,sfx:noop,fans:noop,toast:noop,shake:noop,wave:noop,blast:noop,count:noop,hit:noop,finish:noop,feed:(a,b,w,k)=>feed.push((a?a.name:'—')+(k?' разбил ':' подбил ')+b.name+' ['+(SV.WINDS[w]||{name:'борт'}).name+']'),results(){S.phase='res'}};
 const tr=+process.argv[2]||0,runs=+process.argv[3]||3;const tot={},hits={},wr={};let wrecks=0,times=[];
 for(let q=0;q<runs;q++){T=1000*(q+1);S.g=R.freshG(tr);S.g.bt=8;S.g.r=q+1;S.g.sk=.95;S.tk=new SV.Track(SV.TRACKS[tr]);S.g.gr=R.lineup(S.g,[]);S.g.gr.length;S.g.st=T+3;S.g.ph='race';S.phase='race';R.setup();const f=R.fire;R.fire=(e,d)=>{const b=e.wind[e.sel];if(b)tot[SV.WINDS[b.k].key+(d<0?'←':'→')]=(tot[SV.WINDS[b.k].key+(d<0?'←':'→')]||0)+1;return f(e,d)};
  const em=R.emit;let n=S.n;while(S.phase==='race'&&T<1000*(q+1)+400){T+=1/60;R.race(1/60);for(const ev of S.ring)if(ev[0]>n){n=ev[0];if(ev[1]==='h'||ev[1]==='b'||ev[1]==='x')hits[ev[1]+(ev[1]==='x'?'':SV.WINDS[ev[3]].key)]=(hits[ev[1]+(ev[1]==='x'?'':SV.WINDS[ev[3]].key)]||0)+1;if(ev[1]==='w'){wrecks++;const c=SV.CARS[S.ents.find(e=>e.id===ev[2]).car].name;wr[c]=(wr[c]||0)+1}}}

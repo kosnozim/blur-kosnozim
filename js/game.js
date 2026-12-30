@@ -1,7 +1,7 @@
 /* Семь ветров — экраны, управление, связь с сетью и главный цикл */
 (function () {
 'use strict';
-const SV = window.SV, S = SV.game, R = SV.rules, V = SV.view, G = SV.gfx, { clamp } = SV, $ = id => document.getElementById(id), now = () => SV.now(), isHost = R.isHost;
+const SV = window.SV, S = SV.game, R = SV.rules, V = SV.view, X = SV.show, G = SV.gfx, { clamp } = SV, $ = id => document.getElementById(id), now = () => SV.now(), isHost = R.isHost;
 const store = { get(k, d) { try { const v = localStorage.getItem('sv.'+k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('sv.'+k, JSON.stringify(v)); } catch (e) { /* хранилище закрыто */ } } };
 const opt = { nick: store.get('nick', ''), car: clamp(store.get('car', 5)|0, 0, 5), col: clamp(store.get('col', 0)|0, 0, 7), snd: store.get('snd', true) }, isTouch = matchMedia('(pointer:coarse)').matches;
 let ready = 0, late = false;
@@ -50,19 +50,25 @@ const input = { jump: false, drive(e) {
 } };
 
 /* ---------- итоги ---------- */
+const MED = ['gold', 'silver', 'bronze'];
 const cell = (big, small, cls) => { const t = document.createElement('td'); if (cls) t.className = cls; t.append(String(big)); if (small != null) { const s = document.createElement('small'); s.textContent = small; t.append(s); } return t; };
 function results() {
-  if (S.phase === 'res') return; S.phase = 'res'; S.pause = false; SV.audio.mode(false); const r = (S.g.res||[]).slice(0, 8), b = $('rB'), mine = r.findIndex(x => x[0] === S.id), t0 = r[0] && r[0][4], bl = Math.min(...r.map(x => x[5]||1e9)); b.textContent = '';
-  $('rT').textContent = mine === 0 && r[0][4] ? 'Победа' : mine >= 0 ? (r[mine][4] ? `Твоё место: ${mine+1}` : 'Не финишировал') : 'Итоги заезда'; $('rS').textContent = `${S.tk.def.name}, кругов: ${S.g.lp}. Заезд ${S.g.r} в серии.`;
-  r.forEach((x, i) => { const tr = document.createElement('tr'), n = cell(R.cleanName(x[1]), SV.CARS[clamp(x[2]|0,0,5)].name, 'nm'), c = document.createElement('i'); if (x[0] === S.id) tr.className = 'me'; c.style.background = SV.COLORS[clamp(x[3]|0,0,7)][1]; n.prepend(c);
-    tr.append(cell(i+1, null, 'pl'), n, x[4] ? cell(V.fmt(+x[4]), i ? '+'+((x[4]-t0)/1000).toFixed(2).replace('.', ',') : 'лидер') : cell('–', 'Не финишировал', 'dnf'), cell(x[5] ? V.fmt(+x[5]) : '–', null, x[5] && x[5] === bl ? 'best' : ''), cell(x[6]|0, x[10] ? 'разбито '+(x[10]|0) : null), cell('+'+(x[7]|0)), cell(x[8]|0, null, 'tot')); b.append(tr); });
-  ui(); buttons(); $('res').scrollTop = 0;
+  if (S.phase === 'res') return; S.phase = 'res'; S.pause = false; SV.audio.mode(false); const r = (S.g.res||[]).slice(0, 8), b = $('rB'), mine = r.findIndex(x => x[0] === S.id), t0 = r[0] && r[0][4], bl = Math.min(...r.map(x => x[5]||1e9)), top = Math.max(1, ...r.map(x => x[8]|0)); b.textContent = '';
+  $('rT').textContent = mine === 0 && r[0][4] ? 'Победа, золото твоё' : mine >= 0 ? (r[mine][4] ? `Твоё место: ${mine+1}${X.METAL[mine] ? ', '+X.METAL[mine].name.toLowerCase() : ''}` : 'Не финишировал') : 'Итоги заезда'; $('rS').textContent = `${S.tk.def.name}, кругов: ${S.g.lp}. Заезд ${S.g.r} в серии.`;
+  r.forEach((x, i) => { const tr = document.createElement('tr'), n = cell(R.cleanName(x[1]), SV.CARS[clamp(x[2]|0,0,5)].name, 'nm'), c = document.createElement('i'); tr.className = (x[0] === S.id ? 'me ' : '')+(x[4] && MED[i] || ''); tr.style.setProperty('--i', r.length-1-i); c.style.background = SV.COLORS[clamp(x[3]|0,0,7)][1]; n.prepend(c);
+    const pl = cell(i+1, null, 'pl'); if (x[4] && MED[i]) { const q = document.createElement('div'); q.className = 'md'; q.textContent = i+1; pl.replaceChildren(q); } tr.append(pl, n, x[4] ? cell(V.fmt(+x[4]), i ? '+'+((x[4]-t0)/1000).toFixed(2).replace('.', ',') : 'лидер') : cell('–', 'Не финишировал', 'dnf'), cell(x[5] ? V.fmt(+x[5]) : '–', null, x[5] && x[5] === bl ? 'best' : ''), cell(x[6]|0, x[10] ? 'разбито '+(x[10]|0) : null), cell('+'+(x[7]|0), null, 'pt'), cell(x[8]|0, S.g.r > 1 && (x[8]|0) === top ? 'лидер серии' : null, 'tot')); b.append(tr); });
+  const pod = X.podium(r); $('res').className = pod ? 'pod wait' : ''; ui(); buttons(); $('res').scrollTop = 0; if (!pod) reveal(); else if (X.still) X.skip();
 }
+/* сначала пьедестал, потом таблица */
+function stage() { const d = X.pod; if (!d) return; const k = now()-d.t0, q = d.shots.find(z => k >= z.a && k < z.b), i = q ? q.c.i : -1; if (i !== d.last) { d.last = i; const c = $('card'); c.hidden = i < 0; if (q) { const x = q.c.row; c.className = MED[i]; $('cdM').textContent = X.METAL[i].name; $('cdP').textContent = i+1; $('cdN').textContent = R.cleanName(x[1]); $('cdT').textContent = SV.CARS[clamp(x[2]|0,0,5)].name+'   '+V.fmt(+x[4]); } } if (k >= d.wide && $('res').classList.contains('wait')) reveal(); }
+function reveal() { const e = $('res'); e.classList.remove('wait'); e.classList.add('in'); $('card').hidden = true; if (X.still) return;
+  // очки набегают на глазах
+  const t0 = now(), L = [...$('rB').children].map((tr, i, a) => { const p = tr.querySelector('.pt'), q = tr.querySelector('.tot').firstChild; return { p: p.firstChild, q, n: +p.textContent, m: +q.data, d: .35+(a.length-1-i)*.09 }; }); const step = () => { if (S.phase !== 'res') return; let go = false; for (const o of L) { const k = clamp((now()-t0-o.d)/.9, 0, 1), v = Math.round(o.n*(1-(1-k)*(1-k))); o.p.data = '+'+v; o.q.data = String(o.m-o.n+v); if (k < 1) go = true; } if (go) requestAnimationFrame(step); }; step(); }
 function buttons() { const h = isHost(); for (const i of ['bAgain','bNext','bLob']) $(i).hidden = !h; $('rW').hidden = h; $('bNext').textContent = 'Следующая трасса: '+SV.TRACKS[(S.g.tr+1)%SV.TRACKS.length].name; }
 
 /* ---------- экраны ---------- */
 function ui() {
-  const p = S.phase, L = p === 'lobby', menu = p === 'menu' || L || p === 'join'; $('menu').hidden = !menu; $('home').hidden = L; $('lobby').hidden = !L; $('hud').hidden = p !== 'race'; $('touch').hidden = !(p === 'race' && isTouch); document.body.classList.toggle('touch', isTouch); document.body.dataset.p = p; $('res').hidden = p !== 'res'; $('pause').hidden = !S.pause; if (menu) garage();
+  const p = S.phase, L = p === 'lobby', menu = p === 'menu' || L || p === 'join'; $('menu').hidden = !menu; $('home').hidden = L; $('lobby').hidden = !L; $('hud').hidden = p !== 'race'; $('touch').hidden = !(p === 'race' && isTouch); document.body.classList.toggle('touch', isTouch); document.body.dataset.p = p; $('res').hidden = p !== 'res'; if (p !== 'res') { X.clear(); $('card').hidden = true; } $('pause').hidden = !S.pause; if (menu) garage();
   if (L) { const h = isHost(), r = roster(), g = S.g, hid = S.net ? S.net.hostId : S.id, rd = r.filter(q => q.rd).length; $('inv').hidden = !S.net; $('code').textContent = S.net ? S.net.code : ''; $('pc').textContent = S.net ? `Игроков: ${r.length} из 8, готовы: ${rd}` : 'Гонка против ботов'; const ul = $('plist'); ul.textContent = ''; const tot = g.pt||{};
     if (S.net) r.forEach(q => { const li = document.createElement('li'), i = document.createElement('i'), a = document.createElement('span'), b = document.createElement('em'); i.style.background = SV.COLORS[q.k][1]; a.textContent = q.n; const s = document.createElement('small'); s.textContent = [SV.CARS[q.c].name, q.id === hid ? 'ведущий' : '', q.me ? 'это ты' : '', tot[q.id] ? tot[q.id]+' очков' : ''].filter(Boolean).join(', '); a.append(s); b.textContent = q.rd ? 'Готов' : 'Ждём'; b.className = q.rd ? 'ok' : ''; li.append(i, a, b); ul.append(li); });
     const mb = SV.MAXCAR-r.length; $('sBt').textContent = ''; for (let i = 0; i <= Math.min(7, mb); i++) $('sBt').add(new Option(i ? i : 'без ботов', i)); if (h && g.bt > mb) g.bt = mb; $('sTr').value = g.tr; $('sLp').value = g.lp; $('sBt').value = Math.min(g.bt, mb); $('sSk').value = [.86,.95,1.04].reduce((a, b) => Math.abs(b-g.sk) < Math.abs(a-g.sk) ? b : a); $('trn').textContent = SV.TRACKS[g.tr].note; for (const i of ['sTr','sLp','sBt','sSk']) $(i).disabled = !h;
@@ -95,13 +101,18 @@ $('wPrev').onclick = () => V.spec(-1); $('wNext').onclick = () => V.spec(1);
 function setPause(v) { if (v && !S.pause) S.pAt = now(); if (!v && S.pause && S.solo) { const d = now()-S.pAt; S.g.st += d; if (S.g.ff) S.g.ff += d; } S.pause = v; $('pN').textContent = S.solo ? 'Гонка стоит, никто не уедет.' : 'Гонка по сети продолжается без тебя.'; $('pause').hidden = !v; }
 if (!opt.snd) { SV.audio.toggle(); $('pSnd').textContent = 'Включить звук'; }
 
+// весь экран: кнопка в меню и клавиша F
+const full = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); }, () => {}); };
+$('bFull').onclick = full; $('bFull').hidden = !document.documentElement.requestFullscreen; addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName||'')) { e.preventDefault(); full(); } });
+for (const n of ['pointerdown', 'keydown']) addEventListener(n, e => { if (S.phase === 'res' && X.pod && $('res').classList.contains('wait') && now()-X.pod.t0 > .6 && !e.repeat) { e.preventDefault(); X.skip(); } });
+
 /* ---------- цикл ---------- */
 let last = now();
 function logic(raw) {
   if (S.phase === 'race') { if (tap.esc) setPause(!S.pause); if (tap.mute) mute(); if (S.me && S.me.fin) { if (tap.l || tap.prev) V.spec(-1); if (tap.r || tap.swap) V.spec(1); } V.cam.back = key.back; input.jump = tap.up || (isTouch && tap.use) || (tap.pad = 0);
     // кадры могут проседать: время гонки при этом не отстаёт от остальных
     if (!(S.solo && S.pause)) for (let left = Math.min(.6, raw); left > 1e-4 && S.phase === 'race'; left -= .1) { S.lag = Math.max(0, left-.1); R.race(Math.min(.1, left), input); for (const k in tap) delete tap[k]; } S.lag = 0; }
-  else if (S.phase === 'res') R.idle(Math.min(.1, raw)); else if (S.phase === 'lobby' && S.net && isHost() && S.g.ph === 'lobby') { const r = roster(); if (r.every(p => p.rd)) startRace(); }
+  else if (S.phase === 'res') { if (X.pod) stage(); else R.idle(Math.min(.1, raw)); } else if (S.phase === 'lobby' && S.net && isHost() && S.g.ph === 'lobby') { const r = roster(); if (r.every(p => p.rd)) startRace(); }
   for (const k in tap) delete tap[k]; netTick();
 }
 function frame() { requestAnimationFrame(frame); const t = now(), raw = t-last; last = t; if (raw <= 0) return; logic(raw); V.draw(Math.min(.1, raw)); V.hud(); if (S.phase === 'race') V.adapt(raw); }

@@ -171,6 +171,55 @@ class Proj:
                 for v in (x for x in r['geom'] if isinstance(x, bmesh.types.BMVert)): v.co -= want*rim
             bm.to_mesh(o.data); bm.free(); out.append(o)
         return out
+def ringp(pr, x, y, r0, r1, d, m, off=.006, n=36, flat=None, mirror=True, rim=.0, sy=1, name='rg'):
+    # круг или кольцо на кузове: по поверхности, либо плоско, если задан flat (отступ от самой дальней точки)
+    out = []; f = 1 if d == 'f' else -1
+    for sg in ((1, -1) if mirror else (1,)):
+        R_ = [r0, (r0+r1)/2, r1] if r0 else [r1*.001, r1*.35, r1*.7, r1]; vs, fs = [], []; q = []
+        for r in R_:
+            for k in range(n): a = 2*math.pi*k/n; q.append((sg*x+math.cos(a)*r, y+math.sin(a)*r*sy))
+        H = [pr.hit(u, v, d) for u, v in q]; zs = [-h[0].y for h in H if h[0]]; z0 = (min(zs) if f > 0 else max(zs)) if zs else 0
+        for (u, v), (h, nn) in zip(q, H): vs.append(B(u, v, (max(zs) if f > 0 else min(zs))+f*flat) if flat is not None else (h+nn*off if h else B(u, v, z0)))
+        for i in range(len(R_)-1):
+            for k in range(n): fs.append([i*n+k, i*n+(k+1)%n, (i+1)*n+(k+1)%n, (i+1)*n+k])
+        o = obj(name, vs, fs, m); bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update()
+        if sum((g.normal.y*g.calc_area() for g in bm.faces))*-f < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        if rim:
+            r_ = bmesh.ops.extrude_edge_only(bm, edges=[e for e in bm.edges if e.is_boundary])
+            for v in (k for k in r_['geom'] if isinstance(k, bmesh.types.BMVert)): v.co.y += f*rim
+        bm.to_mesh(o.data); bm.free(); o.data.set_sharp_from_angle(angle=math.radians(40)); out.append(o)
+    return out
+def strip(rows, m, name='strip', closed=True):
+    # лента с замкнутым сечением: rows — сечения из одинакового числа точек (координаты игры)
+    k = len(rows[0]); vs = [B(*p) for r in rows for p in r]; fs = []
+    for i in range(len(rows)-1):
+        for j in range(k if closed else k-1): fs.append([i*k+j, i*k+(j+1)%k, (i+1)*k+(j+1)%k, (i+1)*k+j])
+    if closed: fs += [list(range(k))[::-1], [(len(rows)-1)*k+j for j in range(k)]]
+    o = obj(name, vs, fs, m); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); o.data.set_sharp_from_angle(angle=math.radians(35)); return o
+def lip(pr, d, y, x1, yh, out, th=.02, m='carbon', n=30, back=.16, up=0):
+    # губа бампера: повторяет линию кузова на высоте yh
+    f = 1 if d == 'f' else -1; R_ = []; last = None
+    for i in range(n+1):
+        x = lerp(-x1, x1, i/n); h, _ = pr.hit(x, yh, d)
+        if h is None: h = last
+        if h is None: continue
+        last = h; z = -h.y; t = abs(x)/x1; e = out*(1-.35*t**6); yy = y+up*t**4; R_.append([(x, yy, z-f*back), (x, yy, z+f*e), (x, yy-th, z+f*(e-.006)), (x, yy-th, z-f*back)])
+    return strip(R_, m, 'lip')
+def skirt(pr, c, y, out=.035, th=.05, m='carbon', n=22, yh=None):
+    o = []; z0, z1 = c['ax'][1]+c['ar'][1]+.02, c['ax'][0]-c['ar'][0]-.02
+    for s in (1, -1):
+        R_ = []
+        for i in range(n+1):
+            z = lerp(z0, z1, i/n); h, _ = pr.hit(z, yh or y+.09, 'l' if s > 0 else 'R')
+            if h is None: continue
+            x = abs(h.x); e = out*(1+.6*max(0, 1-i/n*5)); R_.append([(s*(x-.10), y, z), (s*(x+e), y, z), (s*(x+e-.006), y-th*.4, z), (s*(x-.08), y-th, z)])
+        o.append(strip(R_, m, 'skirt'))
+    return o
+def foil(w, ch, y, z, ang=-.14, m='carbon', th=.022, bow=.0, n=20, tip=1):
+    S = [(-.5,0),(-.3,.55),(0,.85),(.32,.6),(.5,.1),(.32,-.35),(0,-.4),(-.3,-.15)]; R_ = []
+    for i in range(n+1):
+        x = lerp(-w/2, w/2, i/n); t = abs(x)/(w/2); k = lerp(1, tip, t**2); R_.append([(x, y+bow*(1-t*t)+(v*th*math.cos(ang)-u*ch*k*math.sin(ang)), z+(u*ch*k*math.cos(ang)+v*th*math.sin(ang))) for u, v in S])
+    return strip(R_, m, 'foil')
 def arcs(pr, c, r0, r1, off, m, a0=-1.75, a1=1.75, n=36, rim=.03):
     o = []
     for z, r in zip(c['ax'], c['ar']):
@@ -202,7 +251,8 @@ def cv2(p):
     return f
 def bx(name, sx, sy, sz, x, y, z, m, bev=.01, seg=2, rot=(0,0,0), sub=0):
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, vec=(sx, sz, sy), verts=bm.verts)
-    if bev: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(bev, sx*.45, sy*.45, sz*.45), segments=seg, profile=.6, affect='EDGES')
+    if sub: bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=sub, use_grid_fill=True)
+    if bev: bmesh.ops.bevel(bm, geom=[e for e in bm.edges if e.calc_face_angle(0) > .5] if sub else bm.edges[:], offset=min(bev, sx*.45, sy*.45, sz*.45), segments=seg, profile=.6, affect='EDGES')
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(mat(m)); o = link(bpy.data.objects.new(name, me))
     for p in me.polygons: p.use_smooth = True
     me.set_sharp_from_angle(angle=math.radians(40)); me.transform(Matrix.Translation(B(x, y, z)) @ Matrix.Rotation(-rot[1], 4, 'Z') @ Matrix.Rotation(rot[0], 4, 'X') @ Matrix.Rotation(-rot[2], 4, 'Y')); return o
@@ -266,11 +316,11 @@ def shell(o):
     # внутренняя обивка: копия крыши, стоек и дверей, отступ внутрь
     n = o.copy(); n.data = o.data.copy(); n.name = 'liner'; link(n); bm = bmesh.new(); bm.from_mesh(n.data); names = [m.name if m else '' for m in n.data.materials]
     kill = [f for f in bm.faces if names[f.material_index] in ('glass', 'gap') or f.calc_center_median().z < .5 or f.calc_center_median().y < -1.15 or f.calc_center_median().y > 1.9]; bmesh.ops.delete(bm, geom=kill, context='FACES'); bm.normal_update()
-    for v in bm.verts: v.co -= v.normal*.022
+    for v in bm.verts: v.co -= v.normal*.055
     bmesh.ops.reverse_faces(bm, faces=bm.faces); bmesh.ops.dissolve_degenerate(bm, dist=1e-4, edges=bm.edges); bm.to_mesh(n.data); bm.free(); n.data.materials.clear(); n.data.materials.append(mat('interior'))
     for p in n.data.polygons: p.material_index = 0
     if n.data.attributes.get('custom_normal'): n.data.attributes.remove(n.data.attributes['custom_normal'])
-    m = n.modifiers.new('d', 'DECIMATE'); m.ratio = .25; return apply(n)
+    m = n.modifiers.new('d', 'DECIMATE'); m.ratio = .4; return apply(n)
 def mirrors(x, y, z, sc=1, m='paint'):
     o = []
     for s in (1, -1): o += [bx('mh', .20*sc, .125*sc, .10*sc, s*(x+.10*sc), y+.05, z, m, .045*sc, 4, (0, s*-.12, 0)), bx('ma', .12, .025, .05, s*(x-.02), y-.005, z+.01, 'trim', .01, 2), bx('mg', .165*sc, .095*sc, .006, s*(x+.10*sc), y+.05, z-.051*sc, 'mirror', .003, 1, (0, s*-.12, 0))]

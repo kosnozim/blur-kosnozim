@@ -12,11 +12,14 @@
 const SV = window.SV, T = THREE, { clamp, lerp } = SV;
 const q = new URLSearchParams(location.search).get('q'), coarse = matchMedia('(pointer:coarse)').matches;
 let pick = -1; try { pick = JSON.parse(localStorage.getItem('sv.q')||'-1'); } catch (e) { /* хранилище закрыто */ }
-const tier = q != null ? clamp(q|0, 0, 2) : pick >= 0 ? Math.min(2, pick|0) : coarse ? 1 : 2;
+// сильная видеокарта на ПК сразу получает «ультра», остальные компьютеры — «высокую»; на ходу настройки сами отступают, если кадров мало
+const strong = () => { try { const g = document.createElement('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)), l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); return /RTX|GTX 1[06][678]0|RX (5[67]|6[5-9]|7|9)\d{2,3}|Arc.{0,8}[AB]\d{3}|Apple M\d (Pro|Max|Ultra)|Apple M[3-9]/i.test(n); } catch (e) { return false; } };
+const tier = q != null ? clamp(q|0, 0, 3) : pick >= 0 ? Math.min(3, pick|0) : coarse ? 1 : strong() ? 3 : 2;
 const Q = [
   { pr: 1, mir: 0, cube: 64, faces: 1, csm: 0, sm: 0, ao: false, smaa: false, bl: 5, blur: 0, dyn: 192, glow: 768, lod: 0, parts: 500, far: 420 },
   { pr: 1.6, mir: .42, cube: 128, faces: 1, csm: 2, sm: 1024, ao: false, smaa: true, bl: 6, blur: 6, dyn: 256, glow: 1024, lod: 1, parts: 900, far: 620 },
   { pr: 1.5, mir: .5, cube: 256, faces: 2, csm: 3, sm: 2048, ao: true, smaa: true, bl: 7, blur: 10, dyn: 384, glow: 1536, lod: 3, parts: 1600, far: 900 },
+  { pr: 2, mir: .7, cube: 512, faces: 2, csm: 3, sm: 4096, ao: true, smaa: true, bl: 8, blur: 16, dyn: 512, glow: 2048, lod: 3, parts: 2600, far: 1100 },
 ][tier];
 const G = SV.gfx = { tier, Q, C: h => new T.Color(h), ADD: { blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor } };
 
@@ -27,7 +30,7 @@ const u = G.u = {
   uDyn: { value: black }, uDynB: { value: v4(0,0,1,1) }, uCube: { value: null }, uCubeL: { value: Math.log2(Q.cube)-1 },
   uAmbU: { value: v3(.02,.03,.05) }, uAmbH: { value: v3(.03,.03,.04) }, uAmbD: { value: v3(.01,.01,.012) },
   uFog: { value: v4(.0012,.02,0,.05) }, uFogC: { value: v3(.02,.03,.05) }, uMoonD: { value: v3(0,1,0) },
-  uMirT: { value: black }, uRes: { value: new T.Vector2(1,1) }, uMirL: { value: 6 },
+  uWet: { value: 0 }, uMirT: { value: black }, uRes: { value: new T.Vector2(1,1) }, uMirL: { value: 6 },
 };
 
 /* ---------- общие куски шейдеров ---------- */
@@ -37,7 +40,7 @@ float svHt(vec2 p){ return texture2D(uHt,(p-uGlowB.xy)*uGlowB.zw).r+uHt0; }
 vec4 svPlace(vec4 w){ vW=w.xyz; vH=svHt(w.xz); if(uPass>.5&&uPass<1.5) w.y=2.*vH-w.y; return viewMatrix*w; }
 `;
 G.FH = `
-uniform float uT,uPass,uCubeL; uniform sampler2D uGlow,uDyn; uniform vec4 uGlowB,uDynB,uFog; uniform vec3 uFogC,uAmbU,uAmbH,uAmbD,uMoonD; uniform samplerCube uCube; varying vec3 vW; varying float vH;
+uniform float uT,uPass,uCubeL,uWet; uniform sampler2D uGlow,uDyn; uniform vec4 uGlowB,uDynB,uFog; uniform vec3 uFogC,uAmbU,uAmbH,uAmbD,uMoonD; uniform samplerCube uCube; varying vec3 vW; varying float vH;
 float svH1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float svN(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(svH1(i),svH1(i+vec2(1,0)),f.x),mix(svH1(i+vec2(0,1)),svH1(i+vec2(1,1)),f.x),f.y); }
 vec3 svStat(vec2 p){ return texture2D(uGlow,(p-uGlowB.xy)*uGlowB.zw).rgb; }
@@ -117,36 +120,36 @@ G.init = (canvas, cam) => {
   const r = G.r = new T.WebGLRenderer({ canvas, antialias: false, stencil: false, depth: false, alpha: false, powerPreference: 'high-performance' });
   r.toneMapping = T.NoToneMapping; r.toneMappingExposure = 1; r.autoClear = false; r.info.autoReset = false;
   r.shadowMap.enabled = Q.csm > 0; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
-  G.aniso = Math.min(tier === 2 ? 8 : 4, r.capabilities.getMaxAnisotropy()); G.maxTex = r.capabilities.maxTextureSize;
+  G.aniso = Math.min(tier > 2 ? 16 : tier === 2 ? 8 : 4, r.capabilities.getMaxAnisotropy()); G.maxTex = r.capabilities.maxTextureSize;
   G.cam = cam; cam.layers.enable(1); cam.layers.enable(2); cam.layers.enable(3);
   const scene = G.scene = new T.Scene();
   // луна
-  if (Q.csm) { const c = G.csm = new T.CSM({ camera: cam, parent: scene, cascades: Q.csm, maxFar: tier === 2 ? 190 : 90, mode: 'custom', customSplitsCallback: (n, a, f, out) => { (n === 3 ? [.09, .32, 1] : [.24, 1]).forEach(x => out.push(x)); }, shadowMapSize: Q.sm, lightDirection: v3(-.5,-1,-.3).normalize(), lightIntensity: 1, lightNear: 1, lightFar: 900, lightMargin: 230, shadowBias: -.00012 }); c.fade = true; c.lights.forEach((l, i) => { l.shadow.normalBias = [.03,.07,.16][i]; l.layers.enableAll(); }); c.updateFrustums(); }
+  if (Q.csm) { const c = G.csm = new T.CSM({ camera: cam, parent: scene, cascades: Q.csm, maxFar: tier >= 2 ? 190 : 90, mode: 'custom', customSplitsCallback: (n, a, f, out) => { (n === 3 ? [.09, .32, 1] : [.24, 1]).forEach(x => out.push(x)); }, shadowMapSize: Q.sm, lightDirection: v3(-.5,-1,-.3).normalize(), lightIntensity: 1, lightNear: 1, lightFar: 900, lightMargin: 230, shadowBias: -.00012 }); c.fade = true; c.lights.forEach((l, i) => { l.shadow.normalBias = [.03,.07,.16][i]; l.layers.enableAll(); }); c.updateFrustums(); }
   else { const l = G.moon = new T.DirectionalLight('#fff', 1); l.layers.enableAll(); scene.add(l, l.target); }
   // карты
   G.dynRT = new T.WebGLRenderTarget(Q.dyn, Q.dyn, rtO); u.uDyn.value = G.dynRT.texture; G.dyn = new Spots(96);
   const co = { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter };
   G.cube0 = new T.WebGLCubeRenderTarget(Math.min(64, Q.cube), co); G.cube = new T.WebGLCubeRenderTarget(Q.cube, co); u.uCube.value = G.cube0.texture;
-  G.cc = [0,1,2,3,4,5].map(i => { const c = new T.PerspectiveCamera(-90, 1, .5, 900); c.layers.set(1); c.layers.enable(3); const [ux,uy,uz,lx,ly,lz] = [[0,1,0,1,0,0],[0,1,0,-1,0,0],[0,0,-1,0,1,0],[0,0,1,0,-1,0],[0,1,0,0,0,1],[0,1,0,0,0,-1]][i]; c.up.set(ux,uy,uz); c.userData.l = v3(lx,ly,lz); return c; }); G.face = 0;
+  G.cc = [0,1,2,3,4,5].map(i => { const c = new T.PerspectiveCamera(-90, 1, .5, 900); c.layers.set(1); c.layers.enable(3); c.layers.enable(6); const [ux,uy,uz,lx,ly,lz] = [[0,1,0,1,0,0],[0,1,0,-1,0,0],[0,0,-1,0,1,0],[0,0,1,0,-1,0],[0,1,0,0,0,1],[0,1,0,0,0,-1]][i]; c.up.set(ux,uy,uz); c.userData.l = v3(lx,ly,lz); return c; }); G.face = 0;
   if (Q.mir) { G.mir = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter }); u.uMirT.value = G.mir.texture; G.mc = new T.PerspectiveCamera(); G.mc.layers.set(1); G.mc.layers.enable(2); G.mc.layers.enable(4); G.mc.matrixAutoUpdate = false; }
   /* постобработка */
   const c = G.comp = new T.EffectComposer(r, { frameBufferType: T.HalfFloatType, multisampling: 0, stencilBuffer: false }); c.addPass(new T.RenderPass(scene, cam));
-  if (Q.ao) { const a = G.ao = new T.N8AOPostPass(scene, cam, 4, 4); Object.assign(a.configuration, { aoRadius: 1.6, distanceFalloff: .8, intensity: 2.6, halfRes: true, gammaCorrection: false, transparencyAware: false }); a.setQualityMode('Medium'); a.configuration.halfRes = true; c.addPass(a); }
+  if (Q.ao) { const a = G.ao = new T.N8AOPostPass(scene, cam, 4, 4); Object.assign(a.configuration, { aoRadius: 1.6, distanceFalloff: .8, intensity: 2.6, halfRes: true, gammaCorrection: false, transparencyAware: false }); a.setQualityMode(tier > 2 ? 'High' : 'Medium'); a.configuration.halfRes = true; c.addPass(a); }
   if (Q.blur) { G.blur = new SpeedBlur(Q.blur); c.addPass(new T.EffectPass(cam, G.blur)); }
   G.bloom = new T.BloomEffect({ mipmapBlur: true, luminanceThreshold: .85, luminanceSmoothing: .5, intensity: .62, radius: .72, levels: Q.bl }); G.grade = new Grade();
   const fin = new T.EffectPass(cam, G.bloom, new T.ToneMappingEffect({ mode: T.ToneMappingMode.ACES_FILMIC }), G.grade); c.addPass(fin);
-  if (Q.smaa) c.addPass(new T.EffectPass(cam, new T.SMAAEffect({ preset: tier === 2 ? T.SMAAPreset.HIGH : T.SMAAPreset.LOW })));
+  if (Q.smaa) c.addPass(new T.EffectPass(cam, new T.SMAAEffect({ preset: tier > 2 ? T.SMAAPreset.ULTRA : tier === 2 ? T.SMAAPreset.HIGH : T.SMAAPreset.LOW })));
   return r;
 };
 /* размытие на скорости: точка мира едет по экрану от центра тем быстрее, чем она ближе. Машины помечены нулевой альфой и не мажутся */
-class SpeedBlur extends T.Effect { constructor(n) { super('SpeedBlur', `uniform float k; uniform vec2 c;
- void mainImage(const in vec4 a,const in vec2 uv,const in float depth,out vec4 o){ if(k<.002){ o=a; return; } float z=-getViewZ(depth); vec2 v=(uv-c)*k/max(z,3.)*step(.02,a.a); float l=length(v); v*=min(1.,.085/max(l,1e-5));
-  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); vec3 s=a.rgb; float w=1.; for(int i=0;i<${n};i++){ vec4 t=texture2D(inputBuffer,uv-v*((float(i)+j)/${n}.)); float g=step(.02,t.a); s+=min(t.rgb,vec3(24.))*g; w+=g; } o=vec4(s/w,a.a); }`,
-  { attributes: T.EffectAttribute.DEPTH | T.EffectAttribute.CONVOLUTION, uniforms: new Map([['k', new T.Uniform(0)], ['c', new T.Uniform(new T.Vector2(.5,.5))]]) }); } }
-class Grade extends T.Effect { constructor() { super('Grade', `uniform float vig,flash; uniform vec3 tint;
- void mainImage(const in vec4 a,const in vec2 uv,out vec4 o){ vec3 c=a.rgb; float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.06); c=mix(c*c*(3.-2.*c),c,.78); c+=tint*(1.-smoothstep(0.,.35,l))*.012; c=mix(c,c*vec3(1.025,1.,.965),smoothstep(.35,.9,l));
-  vec2 p=uv-.5; c*=1.-dot(p,p)*vig; float n=fract(sin(dot(uv*vec2(1931.,1277.)+fract(time)*7.,vec2(12.9898,78.233)))*43758.5453); c+=(n-.5)*.0055; o=vec4(max(c,0.),1.); }`,
-  { uniforms: new Map([['vig', new T.Uniform(.62)], ['flash', new T.Uniform(0)], ['tint', new T.Uniform(v3(.25,.55,1))]]) }); } }
+class SpeedBlur extends T.Effect { constructor(n) { super('SpeedBlur', `uniform float k,ca; uniform vec2 c; uniform vec4 wv; uniform float asp;
+ void mainImage(const in vec4 a0,const in vec2 uv0,const in float depth,out vec4 o){ vec2 uv=uv0; vec4 a=a0; if(wv.w>.001){ vec2 q=(uv0-wv.xy)*vec2(asp,1.); float r=length(q),d=(r-wv.z)/(.045+wv.z*.12); float g=exp(-d*d)*wv.w; uv=uv0-q/max(r,1e-3)/vec2(asp,1.)*g*d*.9; a=texture2D(inputBuffer,uv); a.rgb*=1.+g*2.; } if(ca>.003){ vec2 e=(uv-.5)*dot(uv-.5,uv-.5)*ca*.06; a.r=min(24.,texture2D(inputBuffer,uv+e).r); a.b=min(24.,texture2D(inputBuffer,uv-e).b); } if(k<.002){ o=vec4(clamp(a.rgb,0.,64.),a.a); return; } float z=-getViewZ(depth); vec2 v=(uv-c)*k/max(z,3.)*step(.02,a.a); float l=length(v); v*=min(1.,.085/max(l,1e-5));
+  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); vec3 s=a.rgb; float w=1.; for(int i=0;i<${n};i++){ vec4 t=texture2D(inputBuffer,uv-v*((float(i)+j)/${n}.)); float g=step(.02,t.a); s+=min(t.rgb,vec3(24.))*g; w+=g; } o=vec4(clamp(s/w,0.,64.),a.a); }`,
+  { attributes: T.EffectAttribute.DEPTH | T.EffectAttribute.CONVOLUTION, uniforms: new Map([['k', new T.Uniform(0)], ['c', new T.Uniform(new T.Vector2(.5,.5))], ['ca', new T.Uniform(0)], ['wv', new T.Uniform(v4(0,0,0,0))], ['asp', new T.Uniform(1.6)]]) }); } }
+class Grade extends T.Effect { constructor() { super('Grade', `uniform float vig,flash,sky,hurt,grey; uniform vec3 tint,flashC;
+ void mainImage(const in vec4 a,const in vec2 uv,out vec4 o){ vec3 c=a.rgb; float l=dot(c,vec3(.2126,.7152,.0722)); c+=flashC*flash*(.10+l*1.5)+vec3(.55,.68,1.)*sky*(.035+l*1.1); l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.06-.72*grey); c=mix(c*c*(3.-2.*c),c,.78); c+=tint*(1.-smoothstep(0.,.35,l))*.012; c=mix(c,c*vec3(1.025,1.,.965),smoothstep(.35,.9,l));
+  vec2 p=uv-.5; c*=1.-dot(p,p)*(vig+grey*.9); c=mix(c,vec3(.62,.03,.02)*(.25+l),hurt*.8*smoothstep(.26,.80,dot(p,p)*1.6)); float n=fract(sin(dot(uv*vec2(1931.,1277.)+fract(time)*7.,vec2(12.9898,78.233)))*43758.5453); c+=(n-.5)*.0055; o=vec4(max(c,0.),1.); }`,
+  { uniforms: new Map([['vig', new T.Uniform(.62)], ['flash', new T.Uniform(0)], ['sky', new T.Uniform(0)], ['hurt', new T.Uniform(0)], ['grey', new T.Uniform(0)], ['flashC', new T.Uniform(new T.Color(1,1,1))], ['tint', new T.Uniform(v3(.25,.55,1))]]) }); } }
 
 /* облегчение на ходу: по одному шагу, от самого незаметного. Вернёт false, если шагов больше нет и пора снижать разрешение */
 G.skip = 1; G.ease = n => { if (n === 1 && G.ao) { G.ao.enabled = false; return true; } if (n === 2 && G.mir) { Q.mir *= .62; G.skip = 2; Q.faces = 1; return true; } if (n === 4 && G.csm) { G.shSkip = 2; return true; } if (n === 5 && G.blur) { G.blur.off = true; return true; } return false; };
@@ -178,6 +181,7 @@ G.frame = (dt, focus, o) => {
   u.uPass.value = 0; r.setRenderTarget(null); r.setClearColor(0, 1);
   if (G.csm) { G.csm.updateFrustums(); if (!G.shSkip || fr%G.shSkip === 0 || G.fresh) { G.csm.update(); r.shadowMap.needsUpdate = true; } }
   if (G.blur) G.blur.uniforms.get('k').value = G.blur.off ? 0 : o.blur||0;
+  if (o.lens) { const q = o.lens, m = G.grade.uniforms; for (const k of ['flash','sky','hurt','grey']) m.get(k).value = q[k]; m.get('flashC').value.copy(q.flashC); if (G.blur) { const b = G.blur.uniforms; b.get('ca').value = q.ca; b.get('asp').value = cam.aspect; b.get('wv').value.set(...(q.wave||[0,0,0,0])); } }
   G.comp.render(dt);
 };
 })();

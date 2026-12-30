@@ -57,8 +57,7 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
 #ord li{display:grid;grid-template-columns:16px 3px 1fr auto;gap:8px;align-items:center;height:25px;padding:0 10px}#ord li b{font:500 16px/1 var(--num);text-align:right;color:var(--dim)}#ord i{height:13px}#ord span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ord em{font:400 15px/1 var(--num);font-style:normal;color:var(--dim)}#ord li.me{background:#ffffff26}#ord li.me b,#ord li.me em{color:var(--tx)}#ord li.fin{opacity:.72}
 #map{position:absolute;right:18px;top:14px;width:168px;height:168px}
 #feed{position:absolute;right:20px;top:192px;display:grid;gap:3px;justify-items:end;font-size:13.5px}#feed div{display:flex;gap:5px;align-items:center;background:var(--pan);padding:3px 10px;border-radius:3px;white-space:pre}#feed b{font-weight:500;}#feed i{width:17px;height:17px;margin-right:2px}#feed svg{display:block}#feed .me{background:#ffffff2b}#feed .big{border-right:2px solid var(--red)}
-#br{position:absolute;right:20px;bottom:18px;text-align:right;width:216px;background:var(--pan);border-radius:3px;padding:16px 14px 12px}#spd b{font:300 84px/.8 var(--num)}#spd span{color:var(--dim);margin-left:4px}
-#hpw{margin-top:12px}#hpw div:first-child{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}#hpN{font:500 17px/1 var(--num);color:var(--tx)}#hp{height:4px;background:#ffffff2b;margin-top:4px}#hpB{display:block;height:100%;width:100%;background:var(--ok);transition:width .15s}#hp.low #hpB{background:var(--red)}
+#br{position:absolute;right:12px;bottom:10px;width:min(430px,31vw,75vh);aspect-ratio:43/27;filter:drop-shadow(0 6px 16px #0009)}#gz{display:block;width:100%;height:100%}
 #win{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;align-items:flex-end}
 .slot{pointer-events:auto;touch-action:none;position:relative;width:62px;height:62px;border-radius:4px;background:var(--pan);border:1px solid var(--line);display:grid;place-items:center;opacity:.72}.slot svg{width:38px;height:38px}.slot.full{opacity:.85}.slot.sel{opacity:1;border-color:var(--c);box-shadow:0 0 18px -4px var(--c),inset 0 0 14px -8px var(--c);transform:translateY(-5px)}.slot em{position:absolute;right:6px;bottom:3px;font:500 17px/1 var(--num);font-style:normal}
 #wn{background:var(--pan);border-radius:3px;padding:4px 12px 6px}#wnw{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:13px;color:var(--dim)}#wnN{color:var(--tx);font-size:15px}
@@ -67,7 +66,7 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
 #fans{position:absolute;left:50%;top:29%;transform:translateX(-50%);color:var(--amb);font-size:15px;opacity:0;transition:opacity .25s;white-space:nowrap}#fans.on{opacity:1}
 #warn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--red);font:400 clamp(28px,4vw,44px)/1 var(--num);white-space:nowrap}
 #inc{position:absolute;left:50%;bottom:156px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:#2a0c0ae0;border:1px solid var(--red);border-radius:4px;padding:5px 14px 5px 9px;font:500 24px/1 var(--num);animation:inc var(--p,.5s) infinite alternate}#inc i{width:32px;height:32px}#inc svg{display:block}@keyframes inc{to{background:#7a1c12e8}}
-#tail{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--pan);border-radius:3px;padding:5px 14px;color:var(--dim);white-space:nowrap}#tail b{font:500 22px/1 var(--num);color:var(--amb);margin-left:6px}
+#top{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center}#tail{background:var(--pan);border-radius:3px;padding:5px 14px;color:var(--dim);white-space:nowrap}#tail b{font:500 22px/1 var(--num);color:var(--amb);margin-left:6px}
 #watch{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:var(--pan);border-radius:4px;padding:6px 8px;pointer-events:auto;white-space:nowrap}#watch .ar{width:36px;height:36px}#watch b{font-weight:500}#bEnd{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);pointer-events:auto}
 #tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .tag{position:absolute;left:0;top:0;display:grid;grid-template-columns:auto auto;gap:1px 6px;align-items:baseline;white-space:nowrap;font-size:14px;line-height:1.15;padding:2px 7px 4px;background:#07090d94;border-radius:3px;transform-origin:50% 100%;will-change:transform}.tag b{font:500 18px/1 var(--num);color:var(--amb)}.tag i{grid-column:1/3;height:3px;background:#ffffff38}.tag u{display:block;height:100%;background:var(--ok)}.tag u.low{background:var(--red)}
@@ -90,9 +89,28 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
  #map{width:96px;height:96px;right:8px;top:6px}#feed{top:104px;right:10px;font-size:11.5px}#feed div{padding:2px 7px}#feed i{width:14px;height:14px}
  #res>div{padding:14px 10px}#res h2{font-size:40px;padding:0 6px}#rS{padding:0 6px}#res td,#res th{padding:5px 5px;font-size:13.5px}#res th{font-size:11.5px}#res .nm{padding-left:14px}#res .nm i{left:4px}#res .pl{font-size:22px;width:22px}#res table{margin:8px 0 12px}
 }
-.touch #br{right:auto;left:8px;bottom:112px;width:182px;padding:5px 9px;text-align:left;display:flex;gap:10px;align-items:center;justify-content:space-between}.touch #spd{white-space:nowrap}.touch #feed div:nth-last-child(n+5){display:none}.touch #spd b{font-size:36px}.touch #spd span{font-size:11px}.touch #hpw{margin:0;width:84px}.touch #hpw div:first-child span{font-size:11px}.touch #win{bottom:14px;gap:6px}.touch .slot{width:58px;height:58px}.touch #wnw{display:none}.touch #inc{bottom:92px}.touch #tail{top:46px}.touch #toast{top:20%}
-@media(orientation:portrait){.touch #win{left:8px;transform:none;bottom:118px}.touch #br{bottom:186px;width:186px}.touch #inc{bottom:240px}.touch #feed{top:218px}.touch #watch{bottom:236px}.touch #bEnd{bottom:292px}#touch [data-k=esc]{left:198px;margin:0}}
-@media(prefers-reduced-motion:no-preference){#toast.pop,#cnt.pop{animation:pop .22s ease-out}@keyframes pop{from{opacity:0;letter-spacing:.12em}}}
+.touch #br{right:auto;left:4px;bottom:104px;width:210px}.touch #feed div:nth-last-child(n+5){display:none}.touch #win{bottom:14px;gap:6px}.touch .slot{width:58px;height:58px}.touch #wnw{display:none}.touch #inc{bottom:92px}.touch #top{top:46px}.touch #toast{top:20%}
+@media(orientation:portrait){.touch #win{left:8px;transform:none;bottom:118px}.touch #br{bottom:182px}.touch #inc{bottom:240px}.touch #feed{top:218px}.touch #watch{bottom:236px}.touch #bEnd{bottom:292px}.touch #top{left:8px;top:216px;transform:none;justify-items:start}.touch #fl{width:182px}#touch [data-k=esc]{left:198px;margin:0}}
+/* кино: полосы, неоновые надписи, карточка призёра, медали */
+#bars::before,#bars::after{content:"";position:fixed;left:0;right:0;height:9vh;background:#000;transition:transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}#bars::before{top:0;transform:translateY(-101%)}#bars::after{bottom:0;transform:translateY(101%)}body[data-film="1"] #bars::before,body[data-film="1"] #bars::after{transform:none}body[data-film="1"] #kh{bottom:calc(9vh + 14px)}
+#tl,#ord,#map,#br,#win,#wnw,#feed,#tags{transition:opacity .35s}body[data-film="1"] :is(#tl,#ord,#map,#br,#win,#wnw,#feed,#tags,#touch,#top){opacity:0}
+#lapN.last{color:#ff9dbd;text-shadow:0 0 12px #ff2d7a}
+#fl{width:250px;background:var(--pan);border-radius:3px;padding:7px 13px 9px;border:1px solid #ff2d7a8c}#fl div{display:flex;justify-content:space-between;align-items:baseline;color:#ffc4d7;font-weight:500}#fl b{font:500 24px/1 var(--num);color:#fff}#fl i{display:block;height:2px;background:#ffffff26;margin-top:5px}#fl u{display:block;height:100%;background:#ff2d7a;transform-origin:0 50%}#fl.near{border-color:#19d3ff;box-shadow:0 0 22px -4px #19d3ff}#fl.near u{background:#19d3ff}#fl.near div{color:#c4f3ff}
+#ban{--g:#ff2d7a;--l:#ffe3ec;position:fixed;left:0;right:0;top:25%;text-align:center;pointer-events:none;padding:0 4vw}#ban b{display:block;font:500 clamp(30px,7.2vw,104px)/1.08 "Unbounded",sans-serif;color:var(--l);text-shadow:0 0 6px var(--g),0 0 20px var(--g),0 0 54px var(--g),0 2px 3px #000a}#ban span{display:block;margin-top:10px;font-size:clamp(16px,2vw,24px);text-shadow:0 1px 6px #000}#ban.cyan{--g:#12b4e6;--l:#e2f9ff}
+.gold{--g:#ffb01f;--l:#fff0c4;--a:#ffe9a6;--z:#b9790f}.silver{--g:#8fb4d8;--l:#f4f9ff;--a:#f7fbff;--z:#7d8b9a}.bronze{--g:#e0703a;--l:#ffe0cb;--a:#ffcfa6;--z:#8d4a20}
+#card{position:fixed;left:calc(5vw + var(--sl));bottom:calc(13vh + var(--sb));display:flex;gap:22px;align-items:center;pointer-events:none;text-shadow:0 2px 12px #000c}#card i,.md{display:grid;place-items:center;border-radius:50%;font-style:normal;color:#231503;text-shadow:none;background:radial-gradient(circle at 34% 26%,#fff 0,var(--a) 24%,var(--g) 58%,var(--z) 100%)}#card i{width:clamp(74px,11vw,124px);aspect-ratio:1;font:500 clamp(48px,7.4vw,86px)/1 var(--num);box-shadow:0 0 50px -6px var(--g),inset 0 0 0 4px #ffffff40,inset 0 0 0 9px #00000018}#card b{display:block;font:500 clamp(30px,5.4vw,70px)/1.05 "Unbounded",sans-serif;color:var(--l);text-shadow:0 0 26px var(--g)}#card strong{display:block;font-weight:500;font-size:clamp(20px,2.6vw,32px);line-height:1.25}#card span{color:var(--dim);white-space:pre;font-size:16px}
+.md{width:32px;height:32px;margin-left:auto;font:500 21px/1 var(--num);box-shadow:0 0 16px -3px var(--g)}#res tr.gold td{background:#ffb01f24}#res tr.silver td{background:#a9c4de1c}#res tr.bronze td{background:#e0703a1f}#res tr:is(.gold,.silver,.bronze) .nm{font-weight:600;color:var(--l)}#res tr.me td{box-shadow:inset 0 1px #ffffff3d,inset 0 -1px #ffffff3d}#res .tot small{font:12px/1.1 "Golos Text",sans-serif;color:var(--amb)}
+#res.wait{visibility:hidden}#res.pod{place-items:center end}#res.pod>div{width:min(660px,51vw);padding:20px 18px}#res.pod h2{font-size:46px}#res.pod td,#res.pod th{padding:5px 7px}#res.pod .nm{padding-left:16px}
+@media(orientation:portrait) and (max-width:860px){#res.pod{display:block;padding-top:calc(40vh + var(--st))}#res.pod>div{width:100%;padding:14px 8px}#res.pod h2{font-size:36px}#res.pod td,#res.pod th{padding:5px 4px}}
+@media(max-height:520px){#res.pod h2{font-size:30px}#res.pod>div{width:57vw;padding:10px 8px}#res.pod td{font-size:12.5px;padding:3px 4px}.md{width:24px;height:24px;font-size:17px}}
+@media(max-width:860px){.md{width:25px;height:25px;font-size:17px}#card{gap:14px}}
+/* большие мониторы: приборы растут вместе с экраном */
+@media(min-width:1800px) and (min-height:900px){#hud,#card,#res>div,#ban{zoom:1.18}}@media(min-width:2400px) and (min-height:1200px){#hud,#card,#res>div,#ban{zoom:1.45}}@media(min-width:3400px) and (min-height:1700px){#hud,#card,#res>div,#ban{zoom:2}}
+:fullscreen #bFull{display:none}
+@media(prefers-reduced-motion:no-preference){#ban.lit b{animation:neon .75s linear both}#ban.lit span{animation:up .5s .35s ease-out both}@keyframes neon{0%{opacity:0;transform:scale(1.28);letter-spacing:.14em}22%{opacity:1;transform:none;letter-spacing:0}30%{opacity:.25}38%{opacity:1}46%{opacity:.4}54%,100%{opacity:1}}@keyframes up{from{opacity:0;transform:translateY(14px)}}
+#card:not([hidden]) i{animation:coin .7s cubic-bezier(.2,.9,.3,1.2) both}@keyframes coin{from{opacity:0;transform:rotateY(260deg) scale(.4)}}#card b{animation:up .4s .12s ease-out both}#card strong{animation:up .4s .24s ease-out both}#card span{animation:up .4s .34s ease-out both}
+#res.in>div{animation:side .55s cubic-bezier(.2,.8,.2,1) both}@keyframes side{from{opacity:0;transform:translateX(60px)}}#res.in tbody tr{animation:row .42s calc(.12s + var(--i)*.09s) cubic-bezier(.2,.8,.2,1) both}@keyframes row{from{opacity:0;transform:translateX(46px)}}#res.in tr:is(.gold,.silver,.bronze) .md{animation:stamp .5s calc(.3s + var(--i)*.09s) cubic-bezier(.2,.9,.3,1.3) both}@keyframes stamp{from{opacity:0;transform:scale(2.6) rotate(-40deg)}}
+#toast.pop,#cnt.pop{animation:pop .22s ease-out}@keyframes pop{from{opacity:0;letter-spacing:.12em}}}
 </style>
 </head>
 <body>
@@ -118,9 +136,9 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
         <label>Боты ездят<select id="sSk"><option value="0.86">спокойно</option><option value="0.95" selected>уверенно</option><option value="1.04">зло</option></select></label></div>
       <div class="stack go"><button class="b hot" id="bGo">Готов</button><button class="b" id="bLeave">Выйти</button><p id="wait" class="sub"></p><button class="b" id="bForce">Начать, не дожидаясь остальных</button></div>
     </div>
-    <details><summary>Управление</summary><div class="keys"><b>W S</b><span>газ и тормоз</span><b>A D</b><span>руль</span><b>Пробел</b><span>занос</span><b>← →</b><span>выбрать бонус</span><b>↑</b><span>выстрелить вперёд</span><b>↓</b><span>выстрелить назад</span><b>X</b><span>выбросить бонус</span><b>C</b><span>взгляд назад</span><b>R</b><span>вернуться на дорогу</span><b>H, M</b><span>гудок, звук</span><b>Esc</b><span>пауза и выход</span></div><p class="sub" style="font-size:14px;margin-top:8px">Геймпад тоже работает: X стреляет вперёд, B назад, Y меняет слот. На телефоне газ нажат сам, слот выбирается касанием, а долгое касание выбрасывает бонус.</p></details>
+    <details><summary>Управление</summary><div class="keys"><b>W S</b><span>газ и тормоз</span><b>A D</b><span>руль</span><b>Пробел</b><span>занос</span><b>← →</b><span>выбрать бонус</span><b>↑</b><span>выстрелить вперёд</span><b>↓</b><span>выстрелить назад</span><b>X</b><span>выбросить бонус</span><b>C</b><span>взгляд назад</span><b>R</b><span>вернуться на дорогу</span><b>H, M</b><span>гудок, звук</span><b>F</b><span>на весь экран</span><b>Esc</b><span>пауза и выход</span></div><p class="sub" style="font-size:14px;margin-top:8px">Геймпад тоже работает: X стреляет вперёд, B назад, Y меняет слот. На телефоне газ нажат сам, слот выбирается касанием, а долгое касание выбрасывает бонус.</p></details>
     <details><summary>Бонусы</summary><div class="legend" id="leg"></div></details>
-    <label>Графика<select id="sGf"><option value="-1">подобрать самой</option><option value="0">быстрая</option><option value="1">средняя</option><option value="2">высокая</option></select></label>
+    <label>Графика<select id="sGf"><option value="-1">подобрать самой</option><option value="0">быстрая</option><option value="1">средняя</option><option value="2">высокая</option><option value="3">ультра</option></select></label><button class="b" id="bFull">На весь экран (F)</button>
   </section>
   <section id="garage" aria-label="Гараж">
     <button class="ar pv" id="cPrev" aria-label="Предыдущая машина"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
@@ -131,20 +149,23 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
   </section>
 </div>
 
+<div id="bars"></div>
 <div id="hud" hidden>
   <div id="tl"><div id="pos"><b id="posN" style="font-weight:inherit">1</b><span id="posA">/8</span></div>
     <div id="lapw"><span>Круг</span><div id="lapN">1/3</div><span id="tLapL">Время круга</span><div id="tLap">0:00,00</div><span>Лучший круг</span><div id="tBest">–</div></div></div>
   <ol id="ord"></ol>
   <canvas id="map" width="340" height="340"></canvas><div id="feed"></div>
-  <div id="br"><div id="spd"><b id="spdN">0</b><span>км/ч</span></div><div id="hpw"><div><span>Прочность</span><b id="hpN">100</b></div><div id="hp"><i id="hpB"></i></div></div></div>
+  <div id="br"><canvas id="gz" aria-hidden="true"></canvas></div>
   <div id="wnw"><div id="wn" hidden><div id="wnN"></div><div id="wnH"></div></div></div><div id="win"><button class="slot"></button><button class="slot"></button><button class="slot"></button></div>
   <div id="kh" hidden><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>ехать</span></div><div><kbd>Пробел</kbd><span>занос</span></div><div><kbd>←</kbd><kbd>→</kbd><span>выбрать бонус</span></div><div><kbd>↑</kbd><span>вперёд</span></div><div><kbd>↓</kbd><span>назад</span></div></div><div id="toast"></div><div id="fans"></div><div id="cnt"></div><div id="warn" hidden>Не в ту сторону</div><div id="inc" hidden><i id="incI"></i><span id="incN"></span></div>
-  <div id="tail" hidden>До конца гонки<b id="tailN">30</b></div>
+  <div id="top"><div id="fl" hidden><div><span>Последний круг</span><b id="flN"></b></div><i><u id="flB"></u></i></div><div id="tail" hidden>До конца гонки<b id="tailN">30</b></div></div>
   <div id="watch" hidden><button class="ar" id="wPrev" aria-label="Предыдущий гонщик"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><span>Смотришь за: <b id="watchN"></b></span><button class="ar" id="wNext" aria-label="Следующий гонщик"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
   <button class="b" id="bEnd" hidden>Завершить гонку</button>
 </div>
 <div id="touch" hidden><button data-k="esc" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" stroke="currentColor" stroke-width="2"/></svg></button><button data-k="l" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button data-k="r" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button data-k="brk">Тормоз</button><button data-k="use">Вперёд</button><button data-k="bck">Назад</button><button data-k="drift">Занос</button></div>
 
+<div id="ban" hidden><b></b><span></span></div>
+<div id="card" hidden><i id="cdP"></i><div><b id="cdM"></b><strong id="cdN"></strong><span id="cdT"></span></div></div>
 <section id="res" hidden><div><h2 id="rT"></h2><p id="rS" class="sub"></p><table><thead><tr><th></th><th>Гонщик</th><th>Время</th><th>Лучший круг</th><th>Подбито</th><th>Очки</th><th>Всего</th></tr></thead><tbody id="rB"></tbody></table><div class="row"><button class="b hot" id="bAgain">Реванш</button><button class="b" id="bNext">Следующая трасса</button><button class="b" id="bLob">В лобби</button><p id="rW" hidden>Следующий заезд выбирает ведущий.</p><button class="b" id="bQuit">Выйти</button></div></div></section>
 <div id="pause" hidden><div><h2>Пауза</h2><p id="pN" class="sub"></p><button class="b hot" id="pGo">Ехать дальше</button><button class="b" id="pSnd">Выключить звук</button><button class="b" id="pOut">Выйти в меню</button></div></div>
 <div id="boot"><b>Семь ветров</b><div><i id="bootB"></i></div><span id="bootS">Загружаем ночной город</span></div>
@@ -161,6 +182,9 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
 <script src="js/fx.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/net.js"></script>
+<script src="js/boom.js"></script>
+<script src="js/show.js"></script>
+<script src="js/gauge.js"></script>
 <script src="js/view.js"></script>
 <script src="js/game.js"></script>
 </body>

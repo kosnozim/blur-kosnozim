@@ -20,7 +20,9 @@ function marks(track) {
 }
 
 const FH = `varying vec2 vS; varying float vHot; uniform sampler2D tA,tN,tR,tM,tK,uMirT; uniform vec4 uRd; uniform vec3 uShA; uniform vec2 uRes; uniform float uMirL; uniform vec4 uCA[8],uCB[8]; uniform vec3 uCL[8]; uniform int uCn;
-float rRo,rPud,rOcc,rLsh; vec3 rN;`;
+float rRo,rPud,rOcc,rLsh; vec3 rN;
+// круги от капель: три слоя клеток, в каждой своя капля и свой такт
+vec2 rRip(vec2 p){ vec2 n=vec2(0.); for(int i=0;i<3;i++){ float k=float(i); vec2 q=p*(1.9+k*.8)+k*13.7,c=floor(q),f=fract(q)-.5; float h=svH1(c+k*7.),t=fract(uT*(1.1+h*.5)+h*9.); vec2 d=f-(vec2(svH1(c+3.1),svH1(c+9.7))-.5)*.42; float r=length(d),w=r-t*.34; n+=d/max(r,.01)*sin(w*62.)*exp(-w*w*700.)*(1.-t)*smoothstep(.5,.4,r); } return n; }`;
 const F = {
   map_fragment: `
   vec2 P=vW.xz; float ad=abs(vS.y),W=uRd.x,sh=smoothstep(W-.02,W+.25,ad),mx=smoothstep(.36,.64,svN(P*.13)); float cd=length(cameraPosition-vW);
@@ -43,6 +45,7 @@ const F = {
   al*=mix(.66,.42,max(film,.35)); al=mix(al,al*.55,rPud);
   rRo=mix(mix(.50,.27,film)+(rr.g-.75)*.35+rub*.05-tar*.12,.028,rPud); rRo=mix(rRo,min(rRo+.12,.75),sh*uRd.z*(1.-rPud));
   float nk=mix(1.,.05,rPud)*smoothstep(120.,8.,cd); rN=normalize(vec3(n1.x*nk,1.,-n1.y*nk)); if(rPud>.02){ rN.xz+=(vec2(svN(P*3.1+uT*.7),svN(P.yx*3.3-uT*.6))-.5)*.012*rPud; }
+  if(uWet>.01&&cd<46.) rN.xz+=rRip(P)*uWet*(.16*rPud+.035*film)*smoothstep(46.,7.,cd);
   // контакт с машинами: мягкая тень днища, плотная под колёсами и тень от ближайшего фонаря
   rOcc=1.; rLsh=1.; for(int i=0;i<8;i++){ if(i>=uCn) break; vec4 A=uCA[i],B=uCB[i]; vec2 q=P-A.xy; if(dot(q,q)>90.) continue; vec2 p=vec2(q.x*A.w-q.y*A.z,q.x*A.z+q.y*A.w),b=abs(p)-B.xy; float up=1./(1.+B.z*5.); float d=length(max(b+.18,0.)); rOcc*=1.-.93*exp(-d*d*(9.*up+1.))*up;
    vec2 w=abs(p)-vec2(B.x-.12,B.w); rOcc*=1.-.75*exp(-dot(w,w)*vec2(16.,9.).x)*up; vec2 o=uCL[i].xy; vec2 qs=q-o*.5; p=vec2(qs.x*A.w-qs.y*A.z,qs.x*A.z+qs.y*A.w); vec2 oo=abs(vec2(o.x*A.w-o.y*A.z,o.x*A.z+o.y*A.w))*.5; d=length(max(abs(p)-B.xy-oo+.35,0.)); rLsh*=1.-uCL[i].z*(1.-smoothstep(0.,.9+B.z*.4,d)); }
@@ -50,7 +53,7 @@ const F = {
   roughnessmap_fragment: 'float roughnessFactor=rRo;', metalnessmap_fragment: 'float metalnessFactor=0.;',
   normal_fragment_maps: `{ vec3 gn=normalize(inverseTransformDirection(normal,viewMatrix)); vec3 wn=normalize(gn+vec3(rN.x,0.,rN.z)*1.0); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`,
   aomap_fragment: '',
-  env: `{ vec3 wn=inverseTransformDirection(geometryNormal,viewMatrix),V=normalize(cameraPosition-vW); iblIrradiance+=svIrr(wn)*svAO; vec3 gs=svStat(P)*rLsh,gd=svDyn(P); irradiance+=(gs*1.25+gd*2.7)*svAO;
+  env: `{ vec3 wn=inverseTransformDirection(geometryNormal,viewMatrix),V=normalize(cameraPosition-vW); iblIrradiance+=svIrr(wn)*svAO; vec3 gs=svStat(P)*rLsh,gd=svDyn(P); gd/=1.+.55*max(gd.r,max(gd.g,gd.b)); irradiance+=(gs*1.25+gd*2.7)*svAO;
    vec3 R=reflect(-V,normalize(mix(vec3(0.,1.,0.),wn,.22))); R.y=max(R.y,.015); vec3 env=svRad(R,rRo)*mix(.35,1.,rOcc);
    #ifdef SV_MIR
    if(uPass<.5){ vec2 su=gl_FragCoord.xy/uRes; su.y=1.-su.y; vec2 nn=(wn.xz-inverseTransformDirection(nonPerturbedNormal,viewMatrix).xz); vec3 cx=vec3(viewMatrix[0].x,0.,viewMatrix[2].x); float sx=dot(vec3(nn.x,0.,nn.y),cx),sy=dot(nn,normalize(vec2(V.x,V.z)+1e-4)); float sc=clamp(9./cd,.12,1.); su+=vec2(sx*.10,-sy*.20)*sc;

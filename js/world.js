@@ -11,7 +11,7 @@ const LOOK = {
 const STEEL = P('#8d9296',.38,.9,0,0), DARK = P('#14161a',.5,.6), CONC = P('#ffffff',.8,0,0,1);
 
 SV.buildWorld = track => {
-  const L = LOOK[track.key], key = track.key, g = new T.Group(), rnd = SV.rng(track.L|0), W = track.W, N = track.N, M = K.mats(), S = K.signs, anim = [], spots = [], lampPos = L.lampPos = [], hi = G.tier === 2, trash = [];
+  const L = LOOK[track.key], key = track.key, g = new T.Group(), rnd = SV.rng(track.L|0), W = track.W, N = track.N, M = K.mats(), S = K.signs, anim = [], spots = [], lampPos = L.lampPos = [], hi = G.tier >= 2, trash = [];
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < N; i++) { x0 = Math.min(x0,track.x[i]); x1 = Math.max(x1,track.x[i]); z0 = Math.min(z0,track.z[i]); z1 = Math.max(z1,track.z[i]); }
   const cx = (x0+x1)/2, cz = (z0+z1)/2, near = (x, z) => { let b = 1e18, k = 0; for (let i = 0; i < N; i += 2) { const dx = x-track.x[i], dz = z-track.z[i], q = dx*dx+dz*dz; if (q < b) { b = q; k = i; } } return [Math.sqrt(b), k]; };
   const idw = (x, z) => { let a = 0, w = 0; for (let i = 0; i < N; i += 4) { const dx = x-track.x[i], dz = z-track.z[i], q = 1/(dx*dx+dz*dz+60); const k = q*q; a += track.y[i]*k; w += k; } return a/w; };
@@ -47,7 +47,7 @@ SV.buildWorld = track => {
   /* --- фонари --- */
   const lampGap = key === 'pass' ? 64 : key === 'salt' ? 34 : 42, nL = Math.round(track.L/lampGap), lc = C(L.lamp), lk = L.lampK;
   for (let i = 0; i < nL; i++) { const s = (i+.5)*track.L/nL, sd = i&1 ? 1 : -1, H = 8.6, d = W+5.5, p = track.at(s, sd*d), q = track.at(s, sd*(d-2.9)), m = track.at(s, sd*(d-1.1)), o = at(s).prop; o.box(p.x,p.y-.4,p.z,p.a,.42,.9,.42,CONC,{ taper: .8 }); o.tube([p.x,p.y+.4,p.z],[p.x,p.y+H-.9,p.z],.11,.07,7,DARK); o.tube([p.x,p.y+H-.9,p.z],[m.x,p.y+H-.1,m.z],.07,.055,6,DARK); o.tube([m.x,p.y+H-.1,m.z],[q.x,p.y+H+.08,q.z],.055,.045,6,DARK);
-    const cold = key === 'light' && i%3 === 0, c = cold ? C('#cfe2ff') : lc; o.box(q.x,p.y+H,q.z,p.a+Math.PI/2,.34,.10,.92,DARK); o.box(q.x,p.y+H-.03,q.z,p.a+Math.PI/2,.26,.03,.78,P(c,.4,0,.62),{ faces: 'fblru' }); spots.push([0,q.x,q.z,25,25,c,lk*(cold ? .8 : 1),0]); lampPos.push({ x: q.x, z: q.z, h: H }); }
+    const cold = key === 'light' && i%3 === 0, c = cold ? C('#cfe2ff') : lc; o.box(q.x,p.y+H,q.z,p.a+Math.PI/2,.34,.10,.92,DARK); o.box(q.x,p.y+H-.03,q.z,p.a+Math.PI/2,.26,.03,.78,P(c,.4,0,.62),{ faces: 'fblru' }); spots.push([0,q.x,q.z,25,25,c,lk*(cold ? .8 : 1),0]); lampPos.push({ x: q.x, y: p.y, z: q.z, h: H, c }); track.lamps = lampPos; }
 
   /* --- знаки: шевроны в поворотах, указатели, ворота старта --- */
   const boardAt = (s, d, y, w, h, key2, em, face, o) => { const p = track.at(s, d), a = p.a+(face||0), c = Math.cos(a), n = Math.sin(a), r = S.board[key2].r, B = (u, v) => [p.x+u*c, p.y+y+v, p.z-u*n], uv = [[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]]; at(s).board.quad(B(w/2,0),B(-w/2,0),B(-w/2,h),B(w/2,h),[i => uv[i],[em]]); if (!o || !o.noback) at(s).prop.box(p.x+Math.sin(a)*.05,p.y+y-.04,p.z+Math.cos(a)*.05,a,w+.08,h+.08,.06,DARK,{ faces: 'flrtu' }); return p; };
