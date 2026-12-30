@@ -18,7 +18,7 @@ addEventListener('resize', () => V.size()); addEventListener('orientationchange'
 // слабая видеокарта: понемногу снижаем разрешение
 let slow = 0, frames = 0, ease = 0; V.adapt = raw => { if (raw > .5) return; frames++; if (raw > .0235) slow++; if (frames >= 80) { if (slow > 50) { ease++; if (!G.ease(ease) && pr > .6) pr = Math.max(.6, pr*.86); V.size(); } frames = slow = 0; } };
 V.track = (i, a) => { a = a || { tm: 0, ss: 0 }; const key = i+'|'+a.tm+'|'+a.ss; if (S.tk && S.tk.idx === i && V.atmKey === key) return; V.atmKey = key; if (S.w) { G.scene.remove(S.w.group); S.w.dispose(); } if (!S.tk || S.tk.idx !== i) { S.tk = new SV.Track(SV.TRACKS[i]); S.tk.idx = i; for (const k of S.tk.kites) k.kind = SV.kiteKind(k, i); }
-  S.w = SV.buildWorld(S.tk, SV.TIMES[a.tm][0], SV.SEASONS[a.ss][0]); X.track(S.tk, S.w); G.scene.add(S.w.group); mapBase(); };
+  S.w = SV.buildWorld(S.tk, SV.TIMES[a.tm][0], SV.SEASONS[a.ss][0]); X.track(S.tk, S.w); SV.names.place(S.tk.L|0); G.scene.add(S.w.group); mapBase(); };
 
 /* ---------- машины и подписи ---------- */
 V.addCar = e => { e.mesh = SV.makeCar(e.car, hex(e.col)); G.scene.add(e.mesh); if (e.kind === 'me' || e.show) return; const d = e.tag = el('div', 'tag'); d.append(el('b'), el('span', '', e.name), el('i')); d.lastChild.append(el('u')); d.style.setProperty('--c', hex(e.col)); d.style.opacity = 0; $('tags').append(d); };
@@ -53,7 +53,7 @@ V.draw = dt => {
   // витрина: мягкий ключевой свет со стороны камеры и холодный контровой
   X.studio(!race && e && !X.pod ? e : null, cam);
   if (!race && e && !X.pod) { const kx = cam.position.x-e.x, kz = cam.position.z-e.z, L = Math.hypot(kx, kz)||1, px = kx/L, pz = kz/L; G.dyn.add(3, e.x+px*3.4-pz*2.6, e.z+pz*3.4+px*2.6, 7.5, 7.5, KEY, 2.3, 0); G.dyn.add(3, e.x+px*2.6+pz*3.6, e.z+pz*2.6-px*3.6, 6, 6, RIM, 1.5, 0); }
-  const sp = e ? Math.hypot(e.vx, e.vz) : 0, live = race && e && !e.fin; fx.update(t, dt, cam, camS.h, live ? clamp((sp-48)/40, 0, .5)+(e.tail > 0 ? .5 : 0) : 0); X.update(t, dt, cam); const foc = X.pod ? X.gate : e && e.mesh ? e.mesh.position : cam.position; S.w.road.cars(S.ents); S.w.update(t, dt, cam, foc); tags(dt);
+  const sp = e ? Math.hypot(e.vx, e.vz) : 0, live = race && e && !e.fin; fx.update(t, dt, cam, camS.h, live ? clamp((sp-48)/40, 0, .5)+(e.tail > 0 ? .5 : 0) : 0); X.update(t, dt, cam); SV.names.update(cam); const foc = X.pod ? X.gate : e && e.mesh ? e.mesh.position : cam.position; S.w.road.cars(S.ents); S.w.update(t, dt, cam, foc); tags(dt);
   const me = S.me, mine = race && me && !me.fin; if (me) SV.audio.engine(me.car, Math.hypot(me.vx, me.vz), me.ctl.thr||0, mine ? Math.abs(me.vx*Math.cos(me.h)-me.vz*Math.sin(me.h)) : 0, me.tail > 0, mine && !(me.wreck > 0) && !(S.solo && S.pause));
   G.frame(dt, foc, { blur: live ? clamp((sp-32)/40, 0, 1)*.85+(e.tail > 0 ? .7 : 0) : 0, lens: lens(dt, t, live && e === me ? me : null) });
   if (race && e && document.body.dataset.film !== '1') SV.gauge.draw(dt, e, clamp(e.hp/R.maxHp(e), 0, 1), R.raceTime());

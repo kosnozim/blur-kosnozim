@@ -10,7 +10,7 @@ const myInfo = () => ({ n: R.cleanName(opt.nick), c: opt.car, k: opt.col, rd: re
 /* ---------- витрина и ход заезда ---------- */
 function showroom() { R.clearEnts(); roster().slice(0, 8).forEach((p, i) => { const e = SV.makeEnt(p.id, i ? 'net' : 'me', p.n, p.c, p.k), row = Math.ceil(i/2); SV.place(e, S.tk, 24+(i ? 1+row*5.2 : 0), i ? (i%2 ? 1 : -1)*(3.2+row*.7) : 0, 0); e.show = true; V.addCar(e); S.ents.push(e); if (!i) S.me = e; }); }
 const atm = g => ({ tm: g ? g.tm|0 : opt.tm, ss: g ? g.ss|0 : opt.ss });
-function begin() { late = false; ready = 0; V.track(S.g.tr, atm(S.g)); R.setup(); S.phase = 'race'; V.cam.snap = true; V.cam.h = S.me ? S.me.h : 0; V.hudReset(); V.toast(S.tk.def.name, 2.2); SV.audio.mode(true); ui(); if (document.activeElement) document.activeElement.blur(); }
+function begin() { late = false; ready = 0; V.track(S.g.tr, atm(S.g)); SV.names.race(); R.setup(); S.phase = 'race'; V.cam.snap = true; V.cam.h = S.me ? S.me.h : 0; V.hudReset(); V.toast(S.tk.def.name, 2.2); SV.audio.mode(true); ui(); if (document.activeElement) document.activeElement.blur(); }
 function startRace(tr) { if (!isHost() || !S.g) return; const g = S.g; if (tr != null) g.tr = tr; g.r++; g.gr = R.lineup(g, roster()); Object.assign(g, { ff: 0, res: null, ph: 'race', st: R.clock()+6 }); S.r = g.r; begin(); }
 function toLobby() { if (isHost()) { S.g.ph = 'lobby'; late = false; } ready = 0; S.phase = 'lobby'; SV.audio.mode(false); V.track(S.g.tr, atm(S.g)); showroom(); ui(); }
 
