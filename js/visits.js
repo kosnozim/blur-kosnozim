@@ -2,7 +2,7 @@
    телефон или компьютер, число гонок. Время ставит сервер (server/visits.gs). Прочитать журнал отсюда нельзя, его видит только владелец. */
 (function (root) {
 'use strict';
-const SV = root.SV, SERVER = '';
+const SV = root.SV, SERVER = 'https://script.google.com/macros/s/AKfycbyzStj10UT0_AbDXFF3zrI8khoY_eqEF31h06hSJKAV0cJNiAukwSgBywGpqzlEPUzd/exec'; // открытый адрес, только запись (server/visits.gs)
 const code = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(v => (v%36).toString(36)).join(''); };
 // на своём компьютере разработчика журнал не трогается, как и общая таблица рекордов
 const url = () => { try { return new URLSearchParams(location.search).get('visits')||(/^(localhost|127\.|\[::1\])/.test(location.hostname) ? '' : SERVER); } catch (e) { return ''; } };
