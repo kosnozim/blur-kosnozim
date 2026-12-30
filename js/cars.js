@@ -61,7 +61,7 @@ SV.poseCar = (o, e, dt, t) => {
   const pitch = e.air ? -Math.atan2(e.vy, Math.max(20, sp))*.7 : -Math.atan(e.slope||0)*Math.cos(e.h-(e.ta||0));
   u.gp = lerp(u.gp||0, pitch, 1-Math.exp(-dt*9)); o.rotation.order = 'YXZ'; o.rotation.set(u.gp, e.h+u.spinA, 0);
   const acc = (vf-(u.vf||0))/Math.max(dt, .004); u.vf = vf;
-  u.roll = lerp(u.roll, clamp((e.yaw||0)*vf*.0011, -.062, .062), 1-Math.exp(-dt*7)); u.pitch = lerp(u.pitch, clamp(-acc*.0011, -.034, .03), 1-Math.exp(-dt*6));
+  u.roll = lerp(u.roll, clamp((e.yaw||0)*vf*.0014, -.085, .085), 1-Math.exp(-dt*7)); u.pitch = lerp(u.pitch, clamp(-acc*.0014, -.048, .04), 1-Math.exp(-dt*6));
   // пружина кузова: приземление и перегибы дороги
   const vy = e.air ? e.vy : 0; if (u.air && !e.air) u.sv -= clamp(-(u.vy||0)*.16, .2, 2.4); u.air = e.air; u.vy = vy; u.sv += (-(u.sy-(e.air ? .05 : 0))*210-u.sv*17)*h; u.sy = clamp(u.sy+u.sv*h, -.085, .07);
   const off = Math.abs(e.d||0) > ((SV.game && SV.game.tk && SV.game.tk.W)||99), buzz = Math.sin(t*47+e.x)*Math.min(off ? .012 : .0035, sp*.0003);
