@@ -5,6 +5,8 @@ const fs = require('fs'), path = require('path'), F = path.join(__dirname, '../j
 const SV = globalThis.SV, { clamp, lerp } = SV, CHECK = process.argv.includes('--check'), VAR = +process.argv[2]||0;
 // вид дороги: крупные преграды, чем перегорожено, мелкие
 const SET = { salt: ['van,cont','jersey','barrels'], light: ['cont,rock','jersey','barrels'], pass: ['rock,log','jersey','stone'], forest: ['log,rock','log','stone'], ice: ['ice','iceb','floe'], circuit: ['tyre','tyrew','tyre'] };
+// эти преграды расставляются, но в игру не попадают: места остальных от этого не меняются
+const GONE = ['jersey'];
 const r2 = v => Math.round(v*100)/100;
 
 function make(def, seed) {
@@ -70,6 +72,7 @@ if (require.main === module) {
   for (const def of SV.TRACKS) {
     let c = SV.COURSE[def.key], w, tk, n = 0; const h = [...def.key].reduce((a, x) => (a*31+x.charCodeAt(0))%1000003, 7+VAR*101);
     if (CHECK) { tk = new SV.Track(def); w = way(tk); } else do { c = make(def, h+n*977); SV.COURSE[def.key] = c; tk = new SV.Track(def); w = way(tk); } while ((!w.ok || w.thin < 2.5) && ++n < 60);
+    if (!CHECK) { c.o = c.o.filter(o => !GONE.includes(o[0])); tk = new SV.Track(def); w = way(tk); }
     if (!w.ok) bad++; const cnt = {}; for (const o of c.o) cnt[o[0]] = (cnt[o[0]]||0)+1;
     console.log((w.ok ? 'ок    ' : 'ПЛОХО ')+def.name.padEnd(9), 'преград', String(c.o.length).padStart(3), 'рядов', tk.rows.length, 'развилок', tk.splits.length, 'бонусов', c.k.length, w.ok ? 'самое узкое место '+w.thin.toFixed(1)+' м' : 'перекрыто на '+w.at+' м', JSON.stringify(cnt)); out.push(`  ${def.key}: ${JSON.stringify(c).replace(/"(o|k)":/g, '$1:').replace(/"/g, "'")},`);
   }
