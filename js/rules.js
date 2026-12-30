@@ -21,7 +21,7 @@ R.maxHp = e => CARS[e.car].hp; R.raceTime = () => clock()-S.g.st;
 /* ---------- состав ---------- */
 R.cleanName = n => String(n||'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 14) || 'Гонщик';
 R.info = p => ({ n: R.cleanName(p.n), c: clamp(p.c|0, 0, 5), k: clamp(p.k|0, 0, 7), rd: p.rd ? 1 : 0 });
-R.freshG = tr => ({ ph: 'lobby', tr, lp: 3, bt: 5, sk: .95, r: 0, st: 0, gr: [], pt: {}, ff: 0 });
+R.freshG = (tr, tm, ss) => ({ ph: 'lobby', tr, lp: 3, bt: 5, sk: .95, r: 0, st: 0, gr: [], pt: {}, ff: 0, tm: tm|0, ss: ss|0 });
 // состав заезда собирает ведущий: [id, имя, машина, цвет, бот ли]
 R.lineup = (g, people) => { const rnd = SV.rng((Date.now()|0)+g.r*77), used = new Set(people.map(p => p.k)), l = people.map(p => [p.id, p.n, p.c, p.k, 0]); g.bt = Math.min(g.bt, SV.MAXCAR-l.length);
   for (let i = 0; i < g.bt; i++) { let k = Math.floor(rnd()*8); while (used.has(k) && used.size < 8) k = (k+1)%8; used.add(k); l.push(['b'+i, BOTS[(i+g.r)%BOTS.length], Math.floor(rnd()*6), k, 1]); }
@@ -38,20 +38,20 @@ const emit = R.emit = (...a) => { const ev = [++S.n, ...a]; S.ring.push(ev); if 
 R.hear = (id, ring) => { if (!Array.isArray(ring)) return; const last = S.seen.get(id); let m = last||0; for (const ev of ring) if (Array.isArray(ev) && typeof ev[0] === 'number') { if (last != null && ev[0] > last && S.phase === 'race') try { onEv(id, ev); } catch (e) { /* чужое кривое сообщение */ } m = Math.max(m, ev[0]); } S.seen.set(id, m); };
 const near = e => V().near(e), snd = (e, n) => { if (near(e)) V().sfx(n); };
 const fans = R.fans = (e, n, why) => { if (!e || !owned(e) || e.fin) return; e.fans = (e.fans||0)+n; if (e === S.me) V().fans(n, why); };
-const gone = (ids, boom) => { S.objs = S.objs.filter(o => { if (!ids.includes(o.id)) return true; V().fx.drop(o.id); if (boom && o.p) V().fx.pop(o.p.x, o.p.y, o.p.z, W[o.k].col, .8); return false; }); };
+const gone = (ids, boom) => { S.objs = S.objs.filter(o => { if (!ids.includes(o.id)) return true; V().fx.drop(o.id); if (boom && o.p) { if (o.k === 4 && !o.drop) V().fx.explode(o.p.x, o.p.y, o.p.z, W[4].col, .7); else V().fx.pop(o.p.x, o.p.y, o.p.z, W[o.k].col, .8); } return false; }); };
 function onEv(from, ev) {
   const [n, t, a, b, c, d, x, y, z] = ev, fx = V().fx;
-  if (t === 'k') { const k = S.tk.kites[a|0]; if (!k) return; fx.pop(k.x, k.y, k.z, W[k.kind].col, .7); k.gen = Math.max(k.gen, b|0); k.kind = SV.kiteKind(k, S.g.r*3+S.g.tr); k.off = 5; return; }
+  if (t === 'k') { const k = S.tk.kites[a|0]; if (!k) return; fx.pop(k.x, k.y, k.z, W[k.kind].col, .7); k.gen = Math.max(k.gen, b|0); k.kind = SV.kiteKind(k, S.g.r*3+S.g.tr); k.off = SV.RESPAWN; return; }
   if (t === 'x') { gone(Array.isArray(a) ? a.map(String) : [], true); const e = byId(b); if (e) { snd(e, 'block'); fans(e, 60, 'Снаряд сбит'); if (e === S.me) V().toast('Сбил', .8); } return; }
   const e = byId(a); if (!e) return; const oid = from+':'+n;
   if (t === 'q') return snd(e, 'horn');
   if (t === 'g') return gone([String(b)]);
   if (t === 'd') { S.objs.push({ id: oid, k: b&7, drop: true, n: clamp(c|0,1,3), by: a, s: num(d), d: num(x), r: 2, age: 0, life: 22 }); return; }
   if (t === 'r') { fx.flash(e.x, e.y, e.z, SV.COLORS[e.col][1], 8, 12, .6); return; }
-  if (t === 'u') { const w = b&7, dir = c < 0 ? -1 : 1, s = num(d), l = num(x), o = { id: oid, k: w, by: a, s, d: l, age: 0, dir }; snd(e, W[w].key);
+  if (t === 'u') { const w = b&7, dir = c < 0 ? -1 : 1, s = num(d), l = num(x), o = { id: oid, k: w, by: a, s, d: l, age: 0, dir }; snd(e, W[w].key); if ((w < 2 || w === 4) && near(e)) fx.muzzle(e.x, e.y, e.z, e.h, dir, W[w].col);
     if (w === 0) S.objs.push({ ...o, v: num(y), to: String(z||''), life: dir > 0 ? 7.5 : 3.6 });
     if (w === 1) S.objs.push({ ...o, v: num(y), vd: num(z), life: 1.15 });
-    if (w === 2) { fx.ring(e.x, e.y, e.z, W[2].col, 19, .7, true); fx.flash(e.x, e.y, e.z, W[2].col, 12, 20, .5); if (Array.isArray(y)) gone(y.map(String), true); if (e !== S.me && near(e)) V().shake(.4);
+    if (w === 2) { fx.ring(e.x, e.y, e.z, W[2].col, 19, .7, true); fx.flash(e.x, e.y, e.z, W[2].col, 12, 20, .5); if (near(e)) fx.dust(e.x, e.y, e.z, 19); if (Array.isArray(y)) gone(y.map(String), true); if (e !== S.me && near(e)) V().shake(.4);
       for (const v of S.ents) if (v !== e && owned(v)) { const dx = v.x-e.x, dz = v.z-e.z, q = Math.hypot(dx, dz)||1; if (q < 18) hurt(v, 2, a, oid, dx/q, dz/q); } }
     if (w === 3 && Array.isArray(y)) y.slice(0, 3).forEach((p, i) => S.objs.push({ ...o, id: oid+i, s: num(p[0]), d: num(p[1]), r: 3.6, life: 6.5 }));
     if (w === 4) { S.objs.push({ ...o, s0: num(y), d0: l, r: 2.4, life: 45 }); const m = S.objs.filter(q => q.k === 4 && !q.drop); if (m.length > 18) gone([m[0].id]); }
@@ -80,7 +80,7 @@ function hurt(v, w, by, oid, nx, nz) {
 // вмятины от стен и бортов: добивают, но сами по себе не страшны
 R.scrape = (v, dmg) => { if (!alive(v) || v.calm > 0 || v.inv > now() || dmg <= 0) return; v.hp -= dmg; if (v.hp <= 0) wreck(v); };
 function wreck(v) { if (v.wreck > 0) return; const mine = v.hitT && now()-v.hitT < 6; v.hp = 0; v.wreck = 2.6; v.vy = 9; v.y += .3; v.calm = v.tail = v.zap = v.stop = 0; v.spin = v.spin0 = 1.6; emit('w', v.id, mine ? v.hitBy : '', mine ? v.hitW : 8); }
-R.rescue = (e, full) => { if (!full && e.resAt > now()) return; e.resAt = now()+2; const lim = S.tk.W*.5; SV.place(e, S.tk, e.s, clamp(e.d, -lim, lim), e.lap); const v = full ? 26 : 14; e.vx = Math.sin(e.h)*v; e.vz = Math.cos(e.h)*v; e.inv = now()+(full ? 2.5 : 1.5); if (full) { e.hp = R.maxHp(e); emit('r', e.id); } };
+R.rescue = (e, full) => { if (!full && e.resAt > now()) return; e.resAt = now()+2; const lim = S.tk.W*.5; SV.place(e, S.tk, e.s, S.tk.clearD(e.s, clamp(e.d, -lim, lim), 1.6), e.lap); const v = full ? 26 : 14; e.vx = Math.sin(e.h)*v; e.vz = Math.cos(e.h)*v; e.inv = now()+(full ? 2.5 : 1.5); if (full) { e.hp = R.maxHp(e); emit('r', e.id); } };
 
 /* ---------- выстрел: dir 1 вперёд, −1 назад ---------- */
 R.fire = (e, dir) => {
@@ -150,7 +150,7 @@ R.award = () => { const g = S.g; g.pt = g.pt||{}; S.rank = order(); g.res = [...
 
 /* ---------- шаг гонки ---------- */
 const phys = {
-  wall(e, v) { if (e === S.me) { V().shake(Math.min(.8, v*.03)); V().sfx('bump'); } const s = Math.sign(e.d); V().fx.sparks(e.x+Math.cos(e.ta)*s, e.y, e.z-Math.sin(e.ta)*s, Math.min(26, 4+v), 8, e.vx*.6, e.vz*.6); if (v > 13) R.scrape(e, Math.min(16, (v-13)*.7)); },
+  wall(e, v, side) { if (e === S.me) { V().shake(Math.min(.8, v*.03)); V().sfx('bump'); } const s = side || Math.sign(e.d); V().fx.sparks(e.x+Math.cos(e.ta)*s, e.y, e.z-Math.sin(e.ta)*s, Math.min(26, 4+v), 8, e.vx*.6, e.vz*.6); if (v > 13) R.scrape(e, Math.min(16, (v-13)*.7)); },
   land(e, v) { if (e === S.me) { V().sfx('land'); V().shake(Math.min(.5, v*.03)); } if (v > 9) V().fx.sparks(e.x, e.y, e.z, 8, 5, e.vx*.7, e.vz*.7); },
   lap(e) { const rt = R.raceTime()*1000; if (e.lap > 0 && !e.fin) { const l = Math.round(rt-(e.lap0||0)); if (!e.best || l < e.best) { e.best = l; if (e === S.me && e.lap > 1) V().fans(0, 'Лучший круг'); } if (e === S.me && e.lap < S.g.lp) { V().sfx('lap'); V().toast(e.lap === S.g.lp-1 ? 'Последний круг' : 'Круг '+(e.lap+1), 1.6); } } e.lap0 = e.lap > 0 ? rt : 0; },
 };

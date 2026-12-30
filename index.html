@@ -104,7 +104,7 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
     <h1>Семь ветров</h1>
     <p id="msg" role="status" hidden></p>
     <div id="home" class="stack" style="gap:16px">
-      <p class="sub">Ночная гонка, где вместо оружия погода. До восьми машин, играть можно по ссылке.</p>
+      <p class="sub">Гонка, где вместо оружия погода. Ночь или день, лето или зима. До восьми машин, играть можно по ссылке.</p>
       <label>Твоё имя<input id="nick" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Гонщик"></label>
       <div class="stack"><button class="b hot" id="bHost">Создать комнату</button>
       <div class="join"><label>Код комнаты<input id="jc" type="text" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="k7m2p"></label><button class="b" id="bJoin">Войти</button></div>
@@ -114,6 +114,7 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
       <div id="inv" class="stack"><div><small>Код комнаты</small><div id="code"></div></div><button class="b" id="bCopy">Поделиться ссылкой</button></div>
       <div><h3 id="pc"></h3><ul id="plist"></ul></div>
       <div class="stack"><label>Трасса<select id="sTr"></select></label><small id="trn"></small>
+        <div class="two"><label>Время суток<select id="sTm"></select></label><label>Время года<select id="sSs"></select></label></div>
         <div class="two"><label>Круги<select id="sLp"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label><label>Боты<select id="sBt"></select></label></div>
         <label>Боты ездят<select id="sSk"><option value="0.86">спокойно</option><option value="0.95" selected>уверенно</option><option value="1.04">зло</option></select></label></div>
       <div class="stack go"><button class="b hot" id="bGo">Готов</button><button class="b" id="bLeave">Выйти</button><p id="wait" class="sub"></p><button class="b" id="bForce">Начать, не дожидаясь остальных</button></div>
