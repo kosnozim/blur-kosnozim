@@ -107,7 +107,7 @@ X.lens = (dt, o) => { pu.f = Math.max(0, pu.f-dt*(pu.d||2)); pu.ca = Math.max(0,
 
 /* ---------- пьедестал: машины победителей падают на ступени по очереди ---------- */
 const DUR = [2.9, 2.1, 2.1], HS = [1.5, 1.0, .62], DS = [0, 5.1, -5.1];
-X.podium = res => {
+X.podium = (res, cup) => {
   X.clear(); const tk = S.tk, top = res.slice(0, 3).filter(x => x[4]); if (!top.length) return false;
   SV.rules.clearEnts(); const g = new T.Group(), s0 = tk.L-15, o = K.prop(), nb = K.board(), cars = [];
   top.forEach((x, i) => { const p = tk.at(s0+(i ? .9 : 0), DS[i]), h = HS[i], M = METAL[i], a = p.a+Math.PI, W = 3.7, D = 6, e2 = P(M.c, .3, 0, .42), body = P(M.c.clone().multiplyScalar(.5), i === 1 ? .22 : .3, 1, 0), dark = P('#0a0b0e', .16, .55); o.box(p.x,p.y-.6,p.z,a,W,h+.55,D,body); o.box(p.x,p.y+h-.06,p.z,a,W+.1,.07,D+.1,dark); const c = Math.cos(a), n = Math.sin(a), Q = (u, v) => [p.x+u*c+v*n, p.z-u*n+v*c];
@@ -115,14 +115,22 @@ X.podium = res => {
     const nh = Math.min(1.25, h*.82), nw = nh, F = (u, y) => { const [x2, z2] = Q(u, D/2+.07); return [x2, p.y+y, z2]; }, u0 = i/3, uv = [[u0,0],[u0+1/3,0],[u0+1/3,1],[u0,1]], yb = (h-nh)/2; nb.quad(F(-nw/2,yb),F(nw/2,yb),F(nw/2,yb+nh),F(-nw/2,yb+nh),[k => uv[k],[i]]);
     const e = SV.makeEnt('pod'+i, 'bot', x[1], clamp(x[2]|0,0,SV.CARS.length-1), clamp(x[3]|0,0,7)); SV.place(e, tk, s0+(i ? .9 : 0), DS[i], 0); e.h = a+(i ? (i === 1 ? .32 : -.32) : .2); e.show = true; e.y0 = p.y+h; e.y = 400; e.air = true; e.st = i === 1 ? .5 : i ? -.5 : .35; SV.view.addCar(e); S.ents.push(e); cars.push({ e, i, p, y: p.y+h, M, row: x, on: false }); });
   const m = o.mesh(K.mats().prop, 1); m.castShadow = m.receiveShadow = true; const nm = nb.mesh(G.shader({ transparent: true, depthWrite: false, ...G.ADD, uniforms: { tN: { value: numT } }, vertexShader: 'attribute float aE; varying float vE; varying vec2 vQ; void main(){ vQ=uv; vE=aE; gl_Position=projectionMatrix*svPlace(modelMatrix*vec4(position,1.)); }', fragmentShader: `varying float vE; varying vec2 vQ; uniform sampler2D tN; void main(){ float t=texture2D(tN,vQ).r; vec3 c=vE<.5?vec3(1.,.72,.2):vE<1.5?vec3(.8,.9,1.):vec3(1.,.5,.2); c=c*t*1.3+vec3(1.)*pow(max(t,0.),4.)*.8; gl_FragColor=vec4(c,0.); }` }), 1); nm.frustumCulled = false; nm.renderOrder = 7; g.add(m, nm); scene.add(g);
-  let t = .5; const shots = cars.slice().reverse().map(c => { const q = { c, a: t, b: t+DUR[c.i] }; t = q.b; return q; }); X.pod = { g, cars, shots, t0: now(), wide: t, s0, focus: cars[0].e, last: -1 }; return X.pod;
+  let prize = null; if (cup) { prize = trophy(); prize.position.set(cars[0].p.x, cars[0].y+2.05, cars[0].p.z); prize.visible = false; g.add(prize); }
+  let t = .5; const shots = cars.slice().reverse().map(c => { const q = { c, a: t, b: t+DUR[c.i] }; t = q.b; return q; }); X.pod = { g, cars, shots, t0: now(), wide: t, s0, focus: cars[0].e, last: -1, cup: prize }; return X.pod;
 };
 X.skip = () => { const d = X.pod; if (d && now()-d.t0 < d.wide) { d.t0 = now()-d.wide; for (const c of d.cars) drop(c, true); } };
 X.clear = () => { if (!X.pod) return; const g = X.pod.g; scene.remove(g); g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); g.children[1].material.dispose(); X.pod = null; shells.length = later.length = 0; };
+/* кубок чемпионата: чаша на ножке, две ручки, тёмное основание */
+function trophy() {
+  const o = K.prop(), g = P(C('#e0a020'), .24, 1), l = P(C('#ffd060'), .18, 1), d = P('#0b0c10', .25, .4), L = [[0,.34,.34],[.1,.34,.30],[.13,.2,.07],[.34,.06,.06],[.42,.11,.05],[.5,.09,.16],[.62,.3,.34],[.86,.38,.40],[1.12,.43,.43],[1.16,.45,.45]];
+  for (let i = 0; i < L.length-1; i++) o.tube([0, L[i][0], 0], [0, L[i+1][0], 0], L[i][2], L[i+1][1], 28, i < 1 ? d : i === L.length-2 ? l : g); o.tube([0,1.15,0],[0,1.13,0],.45,.02,28,l); for (const s of [-1,1]) { let q = null; for (let i = 0; i <= 12; i++) { const a = -.5*Math.PI+i/12*Math.PI*1.15, p = [s*(.36+Math.cos(a)*.27), .84+Math.sin(a)*.24, 0]; if (q) o.tube(q, p, .032, .032, 8, g); q = p; } }
+  const m = o.mesh(K.mats().prop, 1); m.castShadow = true; return m;
+}
 function drop(c, now2) { if (c.on) return; c.on = true; const e = c.e; e.vy2 = now2 ? 0 : -3; e.y = c.y+(now2 ? 0 : 5.2); }
 function podium(dt) {
   const d = X.pod; if (!d) return; const t = now()-d.t0; for (const q of d.shots) if (t > q.a) drop(q.c, X.still);
   for (const c of d.cars) { const e = c.e; if (!c.on) continue; if (e.y > c.y || e.vy2 < 0) { e.vy2 -= 26*dt; e.y += e.vy2*dt; e.vy = e.vy2; e.air = true; if (e.y <= c.y) { const hit = !c.down; e.y = c.y; if (e.vy2 < -7) e.vy2 *= -.16; else { e.vy2 = 0; } if (hit) { c.down = true; fx.ring(e.x, c.y, e.z, c.M.c.clone().multiplyScalar(.22), 4.6, .6); fx.flash(e.x, 0, e.z, c.M.c, 3.2, 12, .6); fx.dust(e.x, c.y, e.z, .55); for (const s of [-1,1]) X.fountain(e.x+Math.cos(e.h)*s*2.3, c.y, e.z-Math.sin(e.h)*s*2.3, c.M.c, 46); X.confetti(e.x, c.y+2.4, e.z, 90, [c.M.c, C('#fff'), PINK], 6); SV.view.shake(c.i ? .5 : .85); X.punch(c.i ? .25 : .5, c.M.c, .5); SV.audio.sfx('medal', c.i); if (!c.i) for (let k = 0; k < 14; k++) X.after(.1+k*.55, () => rocket()); } } } else e.air = false; }
+  if (d.cup) { const c = d.cars[0], q = d.cup; if (c.down) { q.visible = true; q.userData.t = (q.userData.t||0)+dt; const u = Math.min(1, q.userData.t/.7), k = X.still ? 1 : 1-Math.pow(1-u, 3); q.scale.setScalar(.2+.8*k); q.position.y = c.y+1.55+.5*k+(X.still ? 0 : Math.sin(q.userData.t*1.6)*.05); if (!X.still) q.rotation.y += dt*(.9+(1-u)*9); G.dyn.add(3, c.p.x-Math.sin(c.p.a)*2.4, c.p.z-Math.cos(c.p.a)*2.4, 5, 5, C('#ffe6b8'), .3, 0); if (!q.userData.b) { q.userData.b = 1; fx.flash(c.p.x, c.y+2.6, c.p.z, '#ffd98a', 7, 12, .7); } } }
   const w = d.wide+1; if (t > w && R() < dt*.55) rocket(); if (t > w && R() < dt*2.2) { const g = X.gate; X.confetti(g.x+(R()-.5)*18-Math.sin(g.a)*14, g.y+10, g.z+(R()-.5)*18-Math.cos(g.a)*14, 9, PARTY, 0); }
   for (const c of d.cars) { const p = c.p, f = Math.sin(p.a), z = Math.cos(p.a); G.dyn.add(3, p.x-f*5, p.z-z*5, 8, 8, c.M.c, .55, 0); G.dyn.add(3, p.x-f*3.4, p.z-z*3.4, 7, 7, C('#fff1dc'), c.on ? 1.15 : .3, 0); }
 }

@@ -1,4 +1,4 @@
-// все шейдеры игры через glslangValidator: node shaders.js [номер трассы]. Нужен glslangValidator (пакет glslang-tools)
+// все шейдеры игры через glslangValidator: node shaders.js [номер трассы] [уровень графики 0–3]. Нужен glslangValidator (пакет glslang-tools)
 // Поддельный WebGL2 для node: three собирает шейдеры, мы их отдаём glslangValidator
 const fs=require('fs'),os=require('os'),vm=require('vm'),cp=require('child_process'),path=require('path');
 const REAL={VERSION:0x1F02,SHADING_LANGUAGE_VERSION:0x8B8C,VIEWPORT:0x0BA2,SCISSOR_BOX:0x0C10,VERTEX_SHADER:35633,FRAGMENT_SHADER:35632,COMPILE_STATUS:35713,LINK_STATUS:35714,ACTIVE_UNIFORMS:35718,ACTIVE_ATTRIBUTES:35721,MAX_TEXTURE_SIZE:3379,MAX_SAMPLES:36183};
@@ -13,7 +13,7 @@ const gl=new Proxy({},{get(t,k){ if(k in t) return t[k]; if(typeof k!=='string')
   createProgram:()=>({}),createTexture:()=>({}),createBuffer:()=>({}),createFramebuffer:()=>({}),createRenderbuffer:()=>({}),createVertexArray:()=>({}),getUniformLocation:()=>({}),getAttribLocation:()=>0,checkFramebufferStatus:()=>36053}[k];
  return t[k]=f||(()=>undefined); }});
 const canvas={addEventListener(){},removeEventListener(){},width:1,height:1,style:{},getContext:()=>gl,clientWidth:1,clientHeight:1};
-global.window=global;global.self=global;try{global.navigator={userAgent:'node'}}catch(e){Object.defineProperty(global,'navigator',{value:{userAgent:'node'}})}global.location={search:'',hash:''};global.matchMedia=()=>({matches:false});global.localStorage={getItem:()=>null,setItem(){}};global.devicePixelRatio=1;
+global.window=global;global.self=global;try{global.navigator={userAgent:'node'}}catch(e){Object.defineProperty(global,'navigator',{value:{userAgent:'node'}})}global.location={search:process.argv[3]?'?q='+process.argv[3]:'',hash:''};global.matchMedia=()=>({matches:false});global.localStorage={getItem:()=>null,setItem(){}};global.devicePixelRatio=1;
 const ctx2d=()=>new Proxy({},{get:(o,q)=>q==='measureText'?()=>({width:10}):/^create(Linear|Radial)Gradient$|^createPattern$/.test(q)?()=>({addColorStop(){}}):q==='getImageData'?((x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h})):typeof q==='string'?(()=>{}):undefined,set:()=>true});
 global.document={createElement:()=>({getContext:ctx2d,width:1,height:1,style:{}}),createElementNS:()=>({style:{}}),fonts:{load:async()=>{}},addEventListener(){}};
 global.Path2D=class{constructor(){}};global.requestAnimationFrame=()=>0;global.addEventListener=()=>{};

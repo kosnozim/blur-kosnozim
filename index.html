@@ -91,7 +91,7 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
  #map{width:96px;height:96px;right:8px;top:6px}#feed{top:104px;right:10px;font-size:11.5px}#feed div{padding:2px 7px}#feed i{width:14px;height:14px}
  #res>div{padding:14px 10px}#res h2{font-size:40px;padding:0 6px}#rS{padding:0 6px}#res td,#res th{padding:5px 5px;font-size:13.5px}#res th{font-size:11.5px}#res .nm{padding-left:14px}#res .nm i{left:4px}#res .pl{font-size:22px;width:22px}#res table{margin:8px 0 12px}
 }
-.touch #br{right:auto;left:4px;bottom:104px;width:210px}.touch :is(#feed,#fans){display:none}.touch #ord li[hidden]{display:none}.touch .tag{font-size:12px;background:none;padding:0;text-shadow:0 1px 3px #000}.touch .tag b{font-size:14px}.touch .tag i{display:none}.touch #ban{top:15%}.touch #ban b{font-size:clamp(20px,4.6vw,34px)}.touch #ban span{margin-top:4px;font-size:14px}.touch #cnt{top:30%;font-size:96px}.touch #cnt.word{font-size:54px}.touch #warn{top:34%;font-size:24px}.touch #win{bottom:14px;gap:6px}.touch .slot{width:58px;height:58px}.touch #wnw{display:none}.touch #inc{bottom:92px}.touch #top{top:46px}.touch #toast{top:15%;font-size:22px}.touch #hit svg{width:46px;height:46px}.touch #hit b{font-size:22px;top:-42px}.touch #hit span{font-size:12px;top:-24px}
+.touch #br{right:auto;left:4px;bottom:104px;width:210px}.touch :is(#feed,#fans,#tr){display:none!important}.touch #ord li[hidden]{display:none}.touch .tag{font-size:12px;background:none;padding:0;text-shadow:0 1px 3px #000}.touch .tag b{font-size:14px}.touch .tag i{display:none}.touch #ban{top:15%}.touch #ban b{font-size:clamp(20px,4.6vw,34px)}.touch #ban span{margin-top:4px;font-size:14px}.touch #cnt{top:30%;font-size:96px}.touch #cnt.word{font-size:54px}.touch #warn{top:34%;font-size:24px}.touch #win{bottom:14px;gap:6px}.touch .slot{width:58px;height:58px}.touch #wnw{display:none}.touch #inc{bottom:92px}.touch #top{top:46px}.touch #toast{top:15%;font-size:22px}.touch #hit svg{width:46px;height:46px}.touch #hit b{font-size:22px;top:-42px}.touch #hit span{font-size:12px;top:-24px}
 @media(orientation:portrait){.touch #win{left:8px;transform:none;bottom:118px}.touch #br{bottom:182px}.touch #inc{bottom:240px}.touch :is(#toast,#ban){top:31%}.touch #watch{bottom:236px}.touch #bEnd{bottom:292px}.touch #top{left:8px;top:216px;transform:none;justify-items:start}}
 /* зеркало заднего вида: сверху по середине, счётчики под ним */
 .touch #fl{width:150px;padding:4px 9px 6px;font-size:12px}.touch #fl b{font-size:18px;white-space:nowrap}
@@ -114,9 +114,21 @@ body[data-mir]:not(.touch) #top{top:124px}body[data-mir]:not(.touch) #toast{top:
 #card{position:fixed;left:calc(5vw + var(--sl));bottom:calc(13vh + var(--sb));display:flex;gap:22px;align-items:center;pointer-events:none;text-shadow:0 2px 12px #000c}#card i,.md{display:grid;place-items:center;border-radius:50%;font-style:normal;color:#231503;text-shadow:none;background:radial-gradient(circle at 34% 26%,#fff 0,var(--a) 24%,var(--g) 58%,var(--z) 100%)}#card i{width:clamp(74px,11vw,124px);aspect-ratio:1;font:500 clamp(48px,7.4vw,86px)/1 var(--num);box-shadow:0 0 50px -6px var(--g),inset 0 0 0 4px #ffffff40,inset 0 0 0 9px #00000018}#card b{display:block;font:500 clamp(30px,5.4vw,70px)/1.05 "Unbounded",sans-serif;color:var(--l);text-shadow:0 0 26px var(--g)}#card strong{display:block;font-weight:500;font-size:clamp(20px,2.6vw,32px);line-height:1.25}#card span{color:var(--dim);white-space:pre;font-size:16px}
 .md{width:32px;height:32px;margin-left:auto;font:500 21px/1 var(--num);box-shadow:0 0 16px -3px var(--g)}#res tr.gold td{background:#ffb01f24}#res tr.silver td{background:#a9c4de1c}#res tr.bronze td{background:#e0703a1f}#res tr:is(.gold,.silver,.bronze) .nm{font-weight:600;color:var(--l)}#res tr.me td{box-shadow:inset 0 1px #ffffff3d,inset 0 -1px #ffffff3d}#res .tot small{font:12px/1.1 "Golos Text",sans-serif;color:var(--amb)}
 #res.wait{visibility:hidden}#res.pod{place-items:center end}#res.pod>div{width:min(660px,51vw);padding:20px 18px}#res.pod h2{font-size:46px}#res.pod td,#res.pod th{padding:5px 7px}#res.pod .nm{padding-left:16px}
-@media(orientation:portrait) and (max-width:860px){#res.pod{display:block;padding-top:calc(40vh + var(--st))}#res.pod>div{width:100%;padding:14px 8px}#res.pod h2{font-size:36px}#res.pod td,#res.pod th{padding:5px 4px}}
-@media(max-height:520px){#res.pod h2{font-size:30px}#res.pod>div{width:57vw;padding:10px 8px}#res.pod td{font-size:12.5px;padding:3px 4px}.md{width:24px;height:24px;font-size:17px}}
+@media(orientation:portrait) and (max-width:860px){#res.pod{display:block;padding-top:calc(40vh + var(--st))}#res.pod>div{width:100%;padding:14px 8px}#res.pod h2{font-size:36px}#res.pod td,#res.pod th{padding:5px 4px}#res.cup :is(th,td):nth-child(4){display:none}#res.pod .tot small{white-space:nowrap}}
+@media(max-height:520px){#res.pod h2{font-size:30px}#res.pod>div{width:57vw;padding:10px 8px}#res.pod td{font-size:12.5px;padding:3px 4px}#res.pod .pl{font-size:20px}#res.pod .tot{font-size:18px}.md{width:24px;height:24px;font-size:17px}}
 @media(max-width:860px){.md{width:25px;height:25px;font-size:17px}#card{gap:14px}}
+/* чемпионат, титулы, быстрые фразы */
+#bMix{min-height:38px;font-size:14px}#rN{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px;margin:0 0 16px}#rN div{display:grid;padding:7px 12px 8px;background:#ffffff0d;border-radius:3px}#rN b{font:500 21px/1.1 var(--num);color:var(--amb);letter-spacing:.01em}#rN span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rN .me{background:#ffffff24}#res .run{white-space:nowrap}#res .run span{display:inline-block;min-width:25px;text-align:center;font:500 20px/1 var(--num);color:var(--dim)}#res .run :is(.gold,.silver,.bronze){color:var(--g)}
+.sayb{display:flex;flex-wrap:wrap;gap:6px}.sayb button{display:flex;align-items:center;gap:7px;min-height:38px;padding:4px 11px;border:1px solid var(--line);border-radius:3px;background:#ffffff0d;font-size:14px}.sayb button:hover{background:#ffffff21}.sayb i,.say i,#mySay i{font-style:normal;font-size:19px;line-height:1}.sayb kbd{display:none}#sayR{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+#say{position:fixed;left:calc(20px + var(--sl));top:calc(var(--st) + 336px);display:grid;gap:3px;background:var(--pan2);border-radius:3px;padding:8px}#say button{display:grid;grid-template-columns:26px 26px 1fr;gap:9px;align-items:center;min-height:32px;padding:1px 12px 1px 5px;text-align:left;border-radius:3px;font-size:15px}#say button:hover{background:#ffffff21}#say i{font-style:normal;font-size:20px;line-height:1}
+.say{position:absolute;display:flex;gap:6px;align-items:center;white-space:nowrap;background:#f4f6f8;color:#11161d;border-radius:12px;padding:4px 11px 4px 8px;font-weight:600;font-size:15px;line-height:1.2}.tag .say{left:50%;bottom:calc(100% + 9px);translate:-50% 0}.tag .say::after,#mySay span::after{content:"";position:absolute;left:50%;top:100%;border:6px solid transparent;border-top-color:#f4f6f8;translate:-50% 0}
+.nm .say,#plist .say{right:8px;top:50%;translate:0 -50%;padding:3px 10px 3px 7px;font-size:13.5px}#plist li{position:relative}#plist .say{right:62px}
+#mySay{position:fixed;left:0;top:0;pointer-events:none}#mySay>*{position:absolute;translate:-50% -50%}#mySay i{font-size:30px;font-style:normal;filter:drop-shadow(0 1px 4px #000)}#mySay span{display:none}
+#dl.live{font-size:30px!important;padding:4px 14px 5px!important}
+#touch [data-k=say]{left:calc(50% + var(--mw)/2 + 54px);top:12px;width:40px;height:40px;border-color:transparent}
+.ta #touch [data-k=say]{display:none}.touch .say{background:none;padding:0}.touch .say span,.touch .tag .say::after{display:none}.touch .say i{font-size:22px;filter:drop-shadow(0 1px 3px #000)}.touch .tag .say i{display:block;width:auto;height:auto;margin:0;background:none}.touch :is(.nm,#plist) .say i{font-size:20px}.touch #mySay i{font-size:22px}
+.touch #say{left:auto;right:calc(112px + var(--sr));top:calc(var(--st) + 58px);grid-template-columns:repeat(4,46px);padding:4px}.touch #say button{display:grid;place-items:center;grid-template-columns:1fr;min-height:44px;padding:0}.touch #say :is(kbd,span){display:none}.touch #say i{font-size:25px}.touch .sayb span{display:none}.touch .sayb button{padding:4px 10px;min-height:42px}.touch .sayb i{font-size:22px}
+@media(orientation:portrait) and (max-width:860px){#touch [data-k=say]{left:8px}.touch #say{right:auto;left:8px}}
 /* рекорды и заезд на время */
 #rec{position:fixed;inset:0;overflow-y:auto;display:grid;place-items:center;padding:16px;background:#04060999}#rec>div{width:min(1080px,100%);background:var(--pan2);border:1px solid var(--line);border-radius:5px;padding:22px 26px 20px}
 #rec h2{font:300 52px/.95 var(--num)}.rh{display:grid;grid-template-columns:1fr 190px;gap:26px;align-items:end}.rh .sub{max-width:62ch;margin-top:6px;font-size:14px}.rg{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:26px;margin:16px 0}
@@ -148,6 +160,7 @@ body[data-mir]:not(.touch) #top{top:124px}body[data-mir]:not(.touch) #toast{top:
     <p id="msg" role="status" hidden></p>
     <div id="home" class="stack" style="gap:16px">
       <p class="sub">Гонка, где вместо оружия погода. Ночь или день, лето или зима. До восьми машин, играть можно по ссылке.</p>
+      <p class="sub" id="soft" hidden>Браузер рисует игру без графического ядра, поэтому она идёт медленно. Открой настройки браузера, раздел «Система», включи графическое (аппаратное) ускорение и перезапусти браузер.</p>
       <label>Твоё имя<input id="nick" type="text" maxlength="13" autocomplete="off" spellcheck="false" placeholder="Гонщик"></label>
       <div class="stack"><button class="b hot" id="bHost">Создать комнату</button>
       <div class="join"><label>Код комнаты<input id="jc" type="text" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="k7m2p"></label><button class="b" id="bJoin">Войти</button></div>
@@ -156,14 +169,15 @@ body[data-mir]:not(.touch) #top{top:124px}body[data-mir]:not(.touch) #toast{top:
     </div>
     <div id="lobby" class="stack" style="gap:16px" hidden>
       <div id="inv" class="stack"><div><small>Код комнаты</small><div id="code"></div></div><button class="b" id="bCopy">Поделиться ссылкой</button></div>
-      <div><h3 id="pc"></h3><ul id="plist"></ul></div>
+      <div><h3 id="pc"></h3><ul id="plist"></ul><div id="sayL" class="sayb" style="margin-top:10px" hidden></div></div>
       <div class="stack"><div><small id="lBt">Сколько ботов</small><div id="nBt" class="seg" role="group" aria-labelledby="lBt"></div></div>
-        <label>Трасса<select id="sTr"></select></label><small id="trn"></small>
+        <label>Формат<select id="sCp"><option value="0">одна гонка</option><option value="3">чемпионат, 3 гонки</option><option value="4">чемпионат, 4 гонки</option><option value="5">чемпионат, 5 гонок</option></select></label>
+        <label id="lTr">Трасса<select id="sTr"></select></label><small id="trn"></small><button class="b" id="bMix" hidden>Перемешать остальные трассы</button>
         <div class="two"><label>Время суток<select id="sTm"></select></label><label>Время года<select id="sSs"></select></label></div>
         <div class="two"><label>Круги<select id="sLp"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label><label id="lSk">Боты ездят<select id="sSk"><option value="0.86">спокойно</option><option value="0.95" selected>уверенно</option><option value="1.04">зло</option></select></label></div></div>
       <div class="stack go"><button class="b hot" id="bGo">Готов</button><button class="b" id="bLeave">Выйти</button><p id="wait" class="sub"></p><button class="b" id="bForce">Начать, не дожидаясь остальных</button></div>
     </div>
-    <details><summary>Управление</summary><div class="keys"><b>W S</b><span>газ и тормоз</span><b>A D</b><span>руль</span><b>Пробел</b><span>занос</span><b>← →</b><span>выбрать бонус</span><b>↑</b><span>выстрелить вперёд</span><b>↓</b><span>выстрелить назад</span><b>X</b><span>выбросить бонус</span><b>C</b><span>взгляд назад</span><b>R</b><span>вернуться на дорогу</span><b>H, M</b><span>гудок, звук</span><b>F</b><span>на весь экран</span><b>Esc</b><span>пауза и выход</span></div><p class="sub" style="font-size:14px;margin-top:8px">Геймпад тоже работает: X стреляет вперёд, B назад, Y меняет слот.</p></details>
+    <details><summary>Управление</summary><div class="keys"><b>W S</b><span>газ и тормоз</span><b>A D</b><span>руль</span><b>Пробел</b><span>занос</span><b>← →</b><span>выбрать бонус</span><b>↑</b><span>выстрелить вперёд</span><b>↓</b><span>выстрелить назад</span><b>X</b><span>выбросить бонус</span><b>C</b><span>взгляд назад</span><b>R</b><span>вернуться на дорогу</span><b>T, 1–8</b><span>быстрая фраза</span><b>H, M</b><span>гудок, звук</span><b>G</b><span>призрак в заезде на время</span><b>F</b><span>на весь экран</span><b>Esc</b><span>пауза и выход</span></div><p class="sub" style="font-size:14px;margin-top:8px">Геймпад тоже работает: X стреляет вперёд, B назад, Y меняет слот.</p></details>
     <details><summary>Бонусы</summary><div class="legend" id="leg"></div></details>
     <label>Графика<select id="sGf"><option value="-1">подобрать самой</option><option value="0">быстрая</option><option value="1">средняя</option><option value="2">высокая</option><option value="3">ультра</option></select></label><button class="b" id="bFull">На весь экран (F)</button>
     <small>Имя и время входа видит только владелец игры.</small>
@@ -192,41 +206,45 @@ body[data-mir]:not(.touch) #top{top:124px}body[data-mir]:not(.touch) #toast{top:
   <div id="watch" hidden><button class="ar" id="wPrev" aria-label="Предыдущий гонщик"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><span>Смотришь за: <b id="watchN"></b></span><button class="ar" id="wNext" aria-label="Следующий гонщик"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
   <button class="b" id="bEnd" hidden>Завершить гонку</button>
 </div>
-<div id="touch" hidden><button data-k="esc" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" stroke="currentColor" stroke-width="2"/></svg></button><button data-k="l" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button data-k="r" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button data-k="brk">Тормоз</button><button data-k="use">Вперёд</button><button data-k="bck">Назад</button><button data-k="drift">Занос</button></div>
+<div id="touch" hidden><button data-k="esc" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" stroke="currentColor" stroke-width="2"/></svg></button><button data-k="say" id="bSay" aria-label="Быстрая фраза"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button><button data-k="l" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button data-k="r" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button data-k="brk">Тормоз</button><button data-k="use">Вперёд</button><button data-k="bck">Назад</button><button data-k="drift">Занос</button></div>
 
+<div id="say" hidden></div><div id="mySay" hidden></div>
 <div id="ban" hidden><b></b><span></span></div>
 <div id="card" hidden><i id="cdP"></i><div><b id="cdM"></b><strong id="cdN"></strong><span id="cdT"></span></div></div>
-<section id="res" hidden><div><h2 id="rT"></h2><p id="rS" class="sub"></p><table><thead><tr><th></th><th>Гонщик</th><th>Время</th><th>Лучший круг</th><th>Подбито</th><th>Очки</th><th>Всего</th></tr></thead><tbody id="rB"></tbody></table><div class="row"><button class="b hot" id="bAgain">Реванш</button><button class="b" id="bNext">Следующая трасса</button><button class="b" id="bLob">В лобби</button><p id="rW" hidden>Следующий заезд выбирает ведущий.</p><button class="b" id="bQuit">Выйти</button></div></div></section>
+<section id="res" hidden><div><h2 id="rT"></h2><p id="rS" class="sub"></p><table><thead><tr id="rH"></tr></thead><tbody id="rB"></tbody></table><div id="rN" hidden></div><div class="row"><button class="b hot" id="bCrown" hidden>Награждение</button><button class="b hot" id="bAgain">Реванш</button><button class="b" id="bNext">Следующая трасса</button><button class="b" id="bLob">В лобби</button><p id="rW" hidden>Следующий заезд выбирает ведущий.</p><button class="b" id="bQuit">Выйти</button></div><div id="sayR" class="sayb"></div></div></section>
 <section id="rec" hidden><div>
   <div class="rh"><div><h2>Рекорды трасс</h2><p class="sub">Заезд на время: ты один на трассе, без ботов и бонусов, летняя ночь. Условия у всех одни, в зачёт идёт каждый полный круг.</p></div><label>Показать<select id="kF"><option value="-1">все машины</option></select></label></div>
   <div class="rg"><ol id="kT"></ol>
     <div class="rd"><h3 id="kN"></h3><small id="kI"></small><table id="kH"><thead><tr><th></th><th>Гонщик</th><th>Машина</th><th>Когда</th><th>Круг</th></tr></thead><tbody id="kB"></tbody></table><p id="kE" class="sub"></p>
-      <div class="rs"><div class="two"><label>Имя в таблице<input id="kM" type="text" maxlength="13" autocomplete="off" spellcheck="false"></label><label>Твоя машина<select id="kC"></select></label></div><p id="kMe" role="alert" hidden>Впиши имя: под ним рекорд увидят остальные.</p><button class="b hot" id="kGo"></button></div></div></div>
+      <div class="rs"><div class="two"><label>Имя в таблице<input id="kM" type="text" maxlength="13" autocomplete="off" spellcheck="false"></label><label>Твоя машина<select id="kC"></select></label></div><label>Призрак рядом<select id="kG"></select></label><p id="kMe" role="alert" hidden>Впиши имя: под ним рекорд увидят остальные.</p><button class="b hot" id="kGo"></button></div></div></div>
   <div class="rf"><button class="b" id="kX">Назад в меню</button><p id="kS" class="sub" role="status"></p></div></div></section>
 <div id="pause" hidden><div><h2>Пауза</h2><p id="pN" class="sub"></p><button class="b hot" id="pGo">Ехать дальше</button><button class="b" id="pSnd">Выключить звук</button><button class="b" id="pOut">Выйти в меню</button></div></div>
 <div id="boot"><b>Семь ветров</b><div><i id="bootB"></i></div><span id="bootS">Загружаем ночной город</span></div>
 
 <script src="lib/three.bundle.js"></script>
-<script src="js/core.js?v=11"></script>
-<script src="js/rules.js?v=11"></script>
-<script src="js/gfx.js?v=11"></script>
-<script src="js/icons.js?v=11"></script>
-<script src="js/cars.js?v=11"></script>
-<script src="js/road.js?v=11"></script>
-<script src="js/kit.js?v=11"></script>
-<script src="js/course.js?v=11"></script>
-<script src="js/level.js?v=11"></script>
-<script src="js/world.js?v=11"></script>
-<script src="js/fx.js?v=11"></script>
-<script src="js/audio.js?v=11"></script>
-<script src="js/net.js?v=11"></script>
-<script src="js/boom.js?v=11"></script>
-<script src="js/show.js?v=11"></script>
-<script src="js/names.js?v=11"></script>
-<script src="js/gauge.js?v=11"></script>
-<script src="js/records.js?v=11"></script>
-<script src="js/visits.js?v=11"></script>
-<script src="js/view.js?v=11"></script>
-<script src="js/game.js?v=11"></script>
+<script src="js/core.js?v=12"></script>
+<script src="js/rules.js?v=12"></script>
+<script src="js/series.js?v=12"></script>
+<script src="js/gfx.js?v=12"></script>
+<script src="js/icons.js?v=12"></script>
+<script src="js/cars.js?v=12"></script>
+<script src="js/road.js?v=12"></script>
+<script src="js/kit.js?v=12"></script>
+<script src="js/course.js?v=12"></script>
+<script src="js/level.js?v=12"></script>
+<script src="js/world.js?v=12"></script>
+<script src="js/fx.js?v=12"></script>
+<script src="js/audio.js?v=12"></script>
+<script src="js/net.js?v=12"></script>
+<script src="js/boom.js?v=12"></script>
+<script src="js/show.js?v=12"></script>
+<script src="js/names.js?v=12"></script>
+<script src="js/gauge.js?v=12"></script>
+<script src="js/records.js?v=12"></script>
+<script src="js/ghost.js?v=12"></script>
+<script src="js/visits.js?v=12"></script>
+<script src="js/talk.js?v=12"></script>
+<script src="js/view.js?v=12"></script>
+<script src="js/game.js?v=12"></script>
 </body>
 </html>

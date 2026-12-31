@@ -11,7 +11,7 @@ const SV = root.SV, { clamp, lerp, angDiff } = SV, W = SV.WINDS, CARS = SV.CARS;
 const now = () => SV.now(); SV.now = () => performance.now()/1000;
 SV.MAXCAR = 8; SV.PTS = [10,8,6,5,4,3,2,1]; SV.TAIL_TIME = 30;
 const BOTS = ['Зефир','Бора','Мистраль','Хамсин','Сирокко','Памперо','Борей'];
-const S = SV.game = { phase: 'boot', net: null, id: 'me', off: null, g: null, r: 0, ents: [], me: null, tk: null, objs: [], ring: [], n: 0, seen: new Map(), meta: new Map(), rank: [], kills: new Map(), wrecks: new Map(), hitAt: new Map(), gone: [], lead: [], pause: false, solo: false, spec: null };
+const S = SV.game = { phase: 'boot', net: null, id: 'me', off: null, g: null, r: 0, ents: [], me: null, tk: null, objs: [], ring: [], n: 0, seen: new Map(), meta: new Map(), rank: [], kills: new Map(), got: new Map(), wrecks: new Map(), hitAt: new Map(), gone: [], lead: [], pause: false, solo: false, spec: null };
 const R = SV.rules = {}, V = () => SV.view;
 const isHost = R.isHost = () => !S.net || S.net.isHost, clock = R.clock = () => now()-(S.off||0)-(S.lag||0), owned = R.owned = e => e.kind === 'me' || (e.kind === 'bot' && isHost());
 const byId = R.byId = id => S.ents.find(e => e.id === id), num = v => Number.isFinite(+v) ? +v : 0, r1 = v => Math.round(v*10)/10, f2 = v => Math.round(v*100)/100;
@@ -21,26 +21,31 @@ R.maxHp = e => CARS[e.car].hp; R.raceTime = () => S.run ? S.tick/120 : clock()-S
 /* ---------- состав ---------- */
 R.cleanName = n => String(n||'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 13) || 'Гонщик';
 R.info = p => ({ n: R.cleanName(p.n), c: clamp(p.c|0, 0, CARS.length-1), k: clamp(p.k|0, 0, 7), rd: p.rd ? 1 : 0 });
-R.freshG = (tr, tm, ss) => ({ ph: 'lobby', tr, lp: 3, bt: 5, sk: .95, r: 0, st: 0, gr: [], pt: {}, ff: 0, tm: tm|0, ss: ss|0 });
+R.freshG = (tr, tm, ss) => ({ ph: 'lobby', tr, lp: 3, bt: 5, sk: .95, r: 0, st: 0, gr: [], pt: {}, ff: 0, tm: tm|0, ss: ss|0, cup: null, tt: [] });
 // состав заезда собирает ведущий: [id, имя, машина, цвет, бот ли]
 R.lineup = (g, people) => { const rnd = SV.rng((Date.now()|0)+g.r*77), used = new Set(people.map(p => p.k)), l = people.map(p => [p.id, p.n, p.c, p.k, 0]); g.bt = Math.min(g.bt, SV.MAXCAR-l.length);
-  for (let i = 0; i < g.bt; i++) { let k = Math.floor(rnd()*8); while (used.has(k) && used.size < 8) k = (k+1)%8; used.add(k); l.push(['b'+i, BOTS[(i+g.r)%BOTS.length], Math.floor(rnd()*CARS.length), k, 1]); }
+  // в чемпионате боты одни и те же от первой гонки до последней
+  const old = g.cup && g.cup.i > 0 ? g.gr.filter(q => q[4]) : [];
+  for (let i = 0; i < g.bt; i++) { if (old.length) { if (old[i]) { l.push(old[i].slice()); used.add(old[i][3]); } continue; } let k = Math.floor(rnd()*8); while (used.has(k) && used.size < 8) k = (k+1)%8; used.add(k); l.push(['b'+i, BOTS[(i+g.r)%BOTS.length], Math.floor(rnd()*CARS.length), k, 1]); }
   for (let i = l.length-1; i > 0; i--) { const j = Math.floor(rnd()*(i+1)); [l[i],l[j]] = [l[j],l[i]]; } return l; };
 R.clearEnts = () => { for (const e of S.ents) V().delCar(e); S.ents = []; S.objs = []; V().fx.clear(); };
 const enter = (q, i) => { const g = S.g, [id, n, c, k, bot] = q, e = SV.makeEnt(id, bot ? 'bot' : id === S.id ? 'me' : 'net', R.cleanName(n), clamp(c|0,0,CARS.length-1), clamp(k|0,0,7)), p = SV.gridSlot(S.tk, i); SV.place(e, S.tk, p.s, p.d, -1); e.fans = 0; e.seed = i*13+g.r*5+3; e.skill = g.sk*(bot ? .97+SV.rng(e.seed)()*.06 : .95); V().addCar(e); S.ents.push(e); if (id === S.id) S.me = e; return e; };
-R.setup = () => { const g = S.g; R.clearEnts(); S.me = null; S.rank = []; S.kills.clear(); S.wrecks.clear(); S.hitAt.clear(); S.gone = []; S.lead = []; S.ring = S.ring.slice(-3); Object.assign(S, { beep: 4, perfect: 0, pause: false, spec: null, endNow: false, warn: null, over: 0, place: 0 }); S.stat = { hit: 0, got: 0 };
+R.setup = () => { const g = S.g; R.clearEnts(); S.me = null; S.rank = []; S.kills.clear(); S.got.clear(); S.wrecks.clear(); S.hitAt.clear(); S.gone = []; S.lead = []; S.ring = S.ring.slice(-3); Object.assign(S, { beep: 4, perfect: 0, pause: false, spec: null, endNow: false, warn: null, over: 0, place: 0 }); S.stat = { hit: 0, got: 0 };
   for (const k of S.tk.kites) { k.off = 0; k.gen = 0; k.kind = SV.kiteKind(k, g.r*3+g.tr); } g.gr.forEach(enter); R.rankLocal(); if (SV.ta) SV.ta.setup(); };
 R.revive = id => { const i = S.g.gr.findIndex(q => q[0] === id); if (i >= 0 && !byId(id)) { S.gone = S.gone.filter(x => x.id !== id); enter(S.g.gr[i], i); } };
 R.left = id => { const e = byId(id); if (!e) return; V().delCar(e); S.ents = S.ents.filter(x => x !== e); S.rank = S.rank.filter(x => x !== e); S.gone.push(e); };
 
 /* ---------- события: каждый шлёт кольцо последних, получатели отсекают повторы ---------- */
-const emit = R.emit = (...a) => { const ev = [++S.n, ...a]; S.ring.push(ev); if (S.ring.length > 20) S.ring.shift(); onEv(S.id, ev); };
-R.hear = (id, ring) => { if (!Array.isArray(ring)) return; const last = S.seen.get(id); let m = last||0; for (const ev of ring) if (Array.isArray(ev) && typeof ev[0] === 'number') { if (last != null && ev[0] > last && S.phase === 'race') try { onEv(id, ev); } catch (e) { /* чужое кривое сообщение */ } m = Math.max(m, ev[0]); } S.seen.set(id, m); };
+const emit = R.emit = (...a) => { const ev = [++S.n, ...a]; ev.at = now(); S.ring.push(ev); if (S.ring.length > 20) S.ring.shift(); onEv(S.id, ev); };
+// событие уходит в каждом пакете три секунды подряд: потеряться не успеет, а пакет не разрастается (у канала предел 16 КБ на всех)
+R.ringOut = () => { const t = now()-3; while (S.ring.length && !(S.ring[0].at > t)) S.ring.shift(); return S.ring; };
+R.hear = (id, ring) => { if (!Array.isArray(ring)) return; const last = S.seen.get(id); let m = last||0; for (const ev of ring) if (Array.isArray(ev) && typeof ev[0] === 'number') { if (last != null && ev[0] > last && (S.phase === 'race' || ev[1] === 's')) try { onEv(id, ev); } catch (e) { /* чужое кривое сообщение */ } m = Math.max(m, ev[0]); } S.seen.set(id, m); };
 const near = e => V().near(e), snd = (e, n) => { if (near(e)) V().sfx(n, e.car); };
 const fans = R.fans = (e, n, why) => { if (!e || !owned(e) || e.fin || S.g.ta) return; e.fans = (e.fans||0)+n; if (e === S.me) V().fans(n, why); };
 const gone = (ids, boom) => { S.objs = S.objs.filter(o => { if (!ids.includes(o.id)) return true; V().fx.drop(o.id); if (boom && o.p) { if (o.k === 4 && !o.drop) V().fx.explode(o.p.x, o.p.y, o.p.z, W[4].col, .7); else V().fx.pop(o.p.x, o.p.y, o.p.z, W[o.k].col, .8); } return false; }); };
 function onEv(from, ev) {
   const [n, t, a, b, c, d, x, y, z] = ev, fx = V().fx;
+  if (t === 's') { if (SV.talk) SV.talk.hear(from, String(a), b|0); return; }
   if (t === 'k') { const k = S.tk.kites[a|0]; if (!k) return; fx.pop(k.x, k.y, k.z, W[k.kind].col, 1); fx.decal(k.x, k.y, k.z, 5, 2, .35, W[k.kind].col); k.gen = Math.max(k.gen, b|0); k.kind = SV.kiteKind(k, S.g.r*3+S.g.tr); k.off = SV.RESPAWN; return; }
   if (t === 'x') { gone(Array.isArray(a) ? a.map(String) : [], true); const e = byId(b); if (e) { snd(e, 'block'); fans(e, 60, 'Снаряд сбит'); if (e === S.me) V().toast('Сбил', .8); } return; }
   const e = byId(a); if (!e) return; const oid = from+':'+n;
@@ -61,7 +66,7 @@ function onEv(from, ev) {
     return; }
   const by = byId(t === 'w' ? b : c), w = (t === 'w' ? c : b)|0;
   if (t === 'h') { if (w === 0 || w === 1 || w === 4) gone([String(x)]); if (w === 3) { const o = S.objs.find(q => q.id === String(x)); if (o) gone([o.id]); } V().hit(e, w); snd(e, 'hurt');
-    if (by !== e) { const key = c+'|'+a+'|'+w, was = S.hitAt.get(key)||-9; S.hitAt.set(key, now()); if (now()-was > 1.6) { if (by) S.kills.set(by.id, (S.kills.get(by.id)||0)+1); V().feed(by, e, w, false); } if (by) fans(by, w === 1 ? 30 : 80, 'Попадание'); }
+    if (by !== e) { const key = c+'|'+a+'|'+w, was = S.hitAt.get(key)||-9; S.hitAt.set(key, now()); if (now()-was > 1.6) { if (by) { S.kills.set(by.id, (S.kills.get(by.id)||0)+1); S.got.set(e.id, (S.got.get(e.id)||0)+1); } V().feed(by, e, w, false); if (SV.talk) SV.talk.react(e, by); } if (by) fans(by, w === 1 ? 30 : 80, 'Попадание'); }
     if (e === S.me) { V().toast(W[w].name+(by && by !== e ? ': '+by.name : ''), 1.1); V().shake(w === 1 ? .5 : 1); S.stat.got++; } else if (by === S.me) { S.stat.hit++; V().mark(e, 'h', w); } }
   if (t === 'b') { if (w === 0 || w === 1 || w === 4) gone([String(x)]); fx.ring(e.x, e.y, e.z, W[6].col, 5, .5); snd(e, 'block'); fans(e, 40, 'Щит выдержал'); if (by === S.me && e !== S.me) V().mark(e, 'b', w); }
   if (t === 'w') { V().blast(e.x, e.y, e.z); snd(e, 'boom'); if (!owned(e)) e.wreck = 2.4; e.hp = 0; if (by && by !== e) { S.wrecks.set(by.id, (S.wrecks.get(by.id)||0)+1); fans(by, 150, 'Соперник разбит'); if (by === S.me) V().mark(e, 'w', w); } V().feed(by !== e ? by : null, e, w, true); if (e === S.me) { V().toast('Авария', 1.6); V().shake(1.4); } }
@@ -140,8 +145,8 @@ function objects(dt) {
 }
 
 /* ---------- состояние по сети ---------- */
-R.pack = e => [f2(e.x), f2(e.y), f2(e.z), f2(e.h), f2(e.vx), f2(e.vz), f2(e.yaw), f2(e.st), (e.tail>0?1:0)|(e.drift?2:0)|(e.calm>0?4:0)|(e.zap>0?8:0)|(e.wreck>0?16:0)|(e.stop>0?32:0)|(e.braking?64:0)|(e.air?128:0)|(e.inv>now()?256:0), f2(e.total), e.fin|0, f2(e.spin), f2(e.spin0), Math.max(0, Math.round(e.hp)), e.lap, e.cp, e.best|0, e.fans|0];
-R.unpack = (e, a) => { if (!Array.isArray(a) || a.length < 18 || !a.every(Number.isFinite)) return; e.net = { x: a[0], y: a[1], z: a[2], h: a[3], vx: clamp(a[4],-120,120), vz: clamp(a[5],-120,120), yaw: a[6], total: a[9], t: now() }; e.st = a[7]; const f = a[8]; e.tail = f&1 ? .3 : 0; e.drift = !!(f&2); e.calm = f&4 ? .3 : 0; e.zap = f&8 ? .3 : 0; if (f&16) e.wreck = Math.max(e.wreck, .3); else e.wreck = 0; e.stop = f&32 ? .3 : 0; e.braking = !!(f&64); e.air = !!(f&128); e.ghost = !!(f&256); e.fin = a[10]; e.spin = a[11]; e.spin0 = a[12]||1; e.hp = clamp(a[13], 0, R.maxHp(e)); e.lap = a[14]|0; e.cp = clamp(a[15]|0, 0, SV.CP-1); e.best = a[16]; e.fans = a[17]; };
+R.pack = e => [f2(e.x), f2(e.y), f2(e.z), f2(e.h), f2(e.vx), f2(e.vz), f2(e.yaw), f2(e.st), (e.tail>0?1:0)|(e.drift?2:0)|(e.calm>0?4:0)|(e.zap>0?8:0)|(e.wreck>0?16:0)|(e.stop>0?32:0)|(e.braking?64:0)|(e.air?128:0)|(e.inv>now()?256:0), f2(e.total), e.fin|0, f2(e.spin), f2(e.spin0), Math.max(0, Math.round(e.hp)), e.lap, e.cp, e.best|0, e.fans|0, Math.round(e.dS||0), Math.round(e.aS||0)];
+R.unpack = (e, a) => { if (!Array.isArray(a) || a.length < 20 || !a.every(Number.isFinite)) return; e.net = { x: a[0], y: a[1], z: a[2], h: a[3], vx: clamp(a[4],-120,120), vz: clamp(a[5],-120,120), yaw: a[6], total: a[9], t: now() }; e.st = a[7]; const f = a[8]; e.tail = f&1 ? .3 : 0; e.drift = !!(f&2); e.calm = f&4 ? .3 : 0; e.zap = f&8 ? .3 : 0; if (f&16) e.wreck = Math.max(e.wreck, .3); else e.wreck = 0; e.stop = f&32 ? .3 : 0; e.braking = !!(f&64); e.air = !!(f&128); e.ghost = !!(f&256); e.fin = a[10]; e.spin = a[11]; e.spin0 = a[12]||1; e.hp = clamp(a[13], 0, R.maxHp(e)); e.lap = a[14]|0; e.cp = clamp(a[15]|0, 0, SV.CP-1); e.best = a[16]; e.fans = a[17]; e.dS = a[18]; e.aS = a[19]; };
 R.moveNet = (e, dt) => { const q = e.net; if (!q) return; const age = Math.min(.35, now()-q.t+.045), k = 1-Math.exp(-dt*9), h = q.h+q.yaw*age, tx = q.x+q.vx*age, tz = q.z+q.vz*age; e.vx = q.vx; e.vz = q.vz; e.yaw = q.yaw; e.x += q.vx*dt; e.z += q.vz*dt; if (Math.hypot(tx-e.x, tz-e.z) > 26) { e.x = tx; e.z = tz; e.h = h; e.idx = Math.floor(S.tk.wrap(q.total)/S.tk.ds)%S.tk.N; }   // место на дороге берём из пути: на эстакаде под колёсами два участка трассы
    else { e.x += (tx-e.x)*k; e.z += (tz-e.z)*k; } e.h += angDiff(h-e.h)*(1-Math.exp(-dt*14)); S.tk.locate(e); e.y = e.air ? lerp(e.y, Math.max(q.y, e.gy), k) : e.gy; if (e.spin > 0) e.spin = Math.max(0, e.spin-dt); e.total = q.total+(q.vx*Math.sin(e.ta)+q.vz*Math.cos(e.ta))*age; };
 
@@ -155,7 +160,7 @@ R.hostRank = l => { if (!Array.isArray(l)) return; const r = []; for (const q of
 R.rankOut = () => S.rank.map(e => [e.id, r1(e.gap||0)]);
 
 // итоги: [id, имя, машина, цвет, время мс, лучший круг мс, подбито, очки, всего, зрители]
-R.award = () => { const g = S.g; g.pt = g.pt||{}; S.rank = order(); g.res = [...S.rank, ...S.gone.filter(e => !e.fin)].map((e, i) => { const p = e.fin ? SV.PTS[i]||0 : 0; g.pt[e.id] = (g.pt[e.id]||0)+p; return [e.id, e.name, e.car, e.col, e.fin||0, e.best|0, S.kills.get(e.id)||0, p, g.pt[e.id], e.fans|0, S.wrecks.get(e.id)||0]; }); g.ph = 'res'; };
+R.award = () => { const g = S.g; g.pt = g.pt||{}; S.rank = order(); g.res = [...S.rank, ...S.gone.filter(e => !e.fin)].map((e, i) => { const p = e.fin ? SV.PTS[i]||0 : 0; g.pt[e.id] = (g.pt[e.id]||0)+p; return [e.id, e.name, e.car, e.col, e.fin||0, e.best|0, S.kills.get(e.id)||0, p, g.pt[e.id], e.fans|0, S.wrecks.get(e.id)||0]; }); g.tt = SV.titles ? SV.titles.pick(SV.titles.stats(g, S.rank)) : []; if (g.cup) SV.cup.score(g); g.ph = 'res'; };
 
 /* ---------- шаг гонки ---------- */
 const phys = R.phys = {
@@ -180,8 +185,8 @@ R.race = (dt, input) => {
     for (const o of S.ents) if (o !== e && !(o.wreck > 0) && !(e.wreck > 0)) { const v = SV.bump(e, o); if (v > 3) { if (e === me) { V().sfx('bump'); V().shake(Math.min(.6, v*.03)); } V().fx.sparks((e.x+o.x)/2, e.y+.2, (e.z+o.z)/2, Math.min(18, 3+v), 6, e.vx*.6, e.vz*.6); if (v > 9 && !(e.bumpT > t)) { e.bumpT = t+.4; e.hitBy = o.id; e.hitW = 8; e.hitT = t; R.scrape(e, Math.min(14, (v-9)*.9)*CARS[o.car].mass/CARS[e.car].mass); } } }
     if (e.fin) continue;
     // приёмы для зрителей
-    if (e.drift && spd(e) > 20) e.dT = (e.dT||0)+dt; else { if (e.dT > .9) fans(e, Math.round(e.dT*30), 'Занос'); e.dT = 0; }
-    if (e.air && !(e.spin > 0)) e.aT = (e.aT||0)+dt; else { if (e.aT > .7) fans(e, 40, 'Полёт'); e.aT = 0; }
+    if (e.drift && spd(e) > 20) { e.dT = (e.dT||0)+dt; e.dS = (e.dS||0)+dt; } else { if (e.dT > .9) fans(e, Math.round(e.dT*30), 'Занос'); e.dT = 0; }
+    if (e.air && !(e.spin > 0)) { e.aT = (e.aT||0)+dt; e.aS = (e.aS||0)+dt; } else { if (e.aT > .7) fans(e, 40, 'Полёт'); e.aT = 0; }
     if (alive(e) && e.wind.length < SV.SLOTS) for (let i = 0; i < tk.kites.length; i++) { const k = tk.kites[i]; if (k.off <= 0 && Math.abs(k.x-e.x) < 2.5 && Math.abs(k.z-e.z) < 2.5 && Math.abs(k.y-e.y) < 4 && (!k.up || e.y-e.gy > .4)) { take(e, k.kind, W[k.kind].n); emit('k', i, k.gen+1); break; } }
     if (e.ctl.use) R.fire(e, e.ctl.use);
     if (e.kind === 'bot' && (e.stuck > 1.6 || e.wrong > 2 || e.lost)) { if (e.ai) e.ai.nb = 0; R.rescue(e); }

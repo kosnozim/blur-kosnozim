@@ -55,33 +55,33 @@ async function sync() {
 }
 
 /* ---------- обмен в комнате: по одному списку за раз, по кругу ---------- */
-let turn = 0, chunkAt = 0, chunk = 0; const heard = new Map();
-const say = t => { if (t < chunkAt) return chunk; chunkAt = t+.4; const l = Object.keys(board).filter(k => board[k].length); if (!l.length) return chunk = 0; const k = l[turn++%l.length], [tr, c] = k.split('/'); return chunk = [turn, tr, +c, board[k].slice(0, 10)]; };
-const hear = (id, k) => { if (!Array.isArray(k) || heard.get(id) === k[0]) return; heard.set(id, k[0]); if (merge(k[1], k[2], k[3])) { changed(); sync(); } };
+let turn = 0, li = 0, chunkAt = 0, chunk = 0; const heard = new Map();
+const say = t => { if (t < chunkAt) return chunk; chunkAt = t+.4; turn++; const g = turn%2 && SV.ghost ? SV.ghost.piece() : null; if (g) return chunk = [turn, '*', ...g]; const l = Object.keys(board).filter(k => board[k].length); if (!l.length) return chunk = 0; const k = l[li++%l.length], [tr, c] = k.split('/'); return chunk = [turn, tr, +c, board[k].slice(0, 10)]; };
+const hear = (id, k) => { if (!Array.isArray(k) || heard.get(id) === k[0]) return; heard.set(id, k[0]); if (k[1] === '*') { if (SV.ghost) SV.ghost.hear(id, k.slice(2)); return; } if (merge(k[1], k[2], k[3])) { changed(); sync(); } };
 
 /* ---------- заезд ---------- */
 const TA = SV.ta = {
   fresh: tr => ({ ...R.freshG(tr, 0, 0), ta: 1, bt: 0, lp: 999 }),
   setup() { Object.assign(S, { run: false, tick: 0, acc: 0, split: [], ref: null }); if (!S.g.ta) return; for (const k of S.tk.kites) k.off = 1e9; const e = S.me; SV.place(e, S.tk, S.tk.L-RUN, 0, -1); ref(); panel(); },
   // круг заново: та же точка перед чертой, машина уже катится
-  restart(e) { SV.place(e, S.tk, S.tk.L-RUN, 0, -1); e.vx = Math.sin(e.h)*30; e.vz = Math.cos(e.h)*30; e.drift = false; S.split = []; if (V().cam) { V().cam.snap = true; V().cam.h = e.h; } V().toast('Круг заново', 1); },
+  restart(e) { SV.place(e, S.tk, S.tk.L-RUN, 0, -1); e.vx = Math.sin(e.h)*30; e.vz = Math.cos(e.h)*30; e.drift = false; S.split = []; if (SV.ghost) SV.ghost.restart(); if (V().cam) { V().cam.snap = true; V().cam.h = e.h; } V().toast('Круг заново', 1); },
   race(dt, input, rt) {
     const e = S.me, u = e.ctl; if (input) input.drive(e); u.use = 0; if (rt < 0) { e.vx = e.vz = 0; Object.assign(u, { drift: false, thr: 0, brk: 0 }); return; }
-    S.run = true; S.acc += dt; while (S.acc >= H) { S.acc -= H; S.tick++; const cp = e.cp; SV.step(e, H, S.tk, R.phys); if (e.cp === cp+1) mark(e); } e.braking = u.brk > 0;
+    S.run = true; S.acc += dt; while (S.acc >= H) { S.acc -= H; S.tick++; const cp = e.cp; SV.step(e, H, S.tk, R.phys); if (e.cp === cp+1) mark(e); if (SV.ghost) SV.ghost.tick(e); } e.braking = u.brk > 0;
   },
-  cross(e) { const t = when(e, 0); if (e.lap > 0) done(e, Math.round(t-e.lap0)); e.lap0 = t; S.split = []; },
+  cross(e) { const t = when(e, 0); if (e.lap > 0) done(e, Math.round(t-e.lap0)); e.lap0 = t; S.split = []; if (SV.ghost) SV.ghost.cross(e, t); },
   // шаг физики не совпадает с кадром: на остаток времени машину дорисовываем по скорости
   lead() { const e = S.me; if (!S.run || !e || S.phase !== 'race') return null; const was = [e.x, e.y, e.z, e.h], r = S.acc; e.x += e.vx*r; e.y += e.vy*r; e.z += e.vz*r; e.h += e.yaw*r; return was; },
   back(w) { if (w) [S.me.x, S.me.y, S.me.z, S.me.h] = w; },
 };
 // миг, когда машина пересекла отметку s: конец шага минус то, что проехала после неё
 const when = (e, s) => (S.tick*H-(e.s-s)/Math.max(5, e.vx*Math.sin(e.ta)+e.vz*Math.cos(e.ta)))*1000;
-const ref = () => { const t = top(S.tk.def.key).find(q => q.sp.length === 7); S.ref = t||null; };
+const ref = () => { const l = top(S.tk.def.key), m = SV.ghost && SV.ghost.mode === 'mine' ? l.find(q => S.me && low(q.name) === low(S.me.name)) : null; S.ref = (m && m.sp.length === 7 ? m : l.find(q => q.sp.length === 7))||null; if (SV.ghost) SV.ghost.pick(); };
 const diff = d => (d < 0 ? '−' : '+')+(Math.abs(d)/1000).toFixed(2).replace('.', ',');
 function mark(e) { if (e.lap < 0) return; const k = e.cp, t = Math.round(when(e, k*S.tk.L/SV.CP)-e.lap0); S.split[k-1] = t; if (S.ref && V().delta) V().delta(t-S.ref.sp[k-1]); }
 function done(e, ms) {
   const tr = S.tk.def.key, was = top(tr), best = was[0], mine = was.find(q => low(q.name) === low(e.name)), row = [e.name, ms, Math.floor(Date.now()/1000), S.split.length === 7 && !S.split.includes(undefined) ? S.split.slice() : []];
-  if (!e.best || ms < e.best) e.best = ms; const ch = merge(tr, e.car, [row]);
+  if (!e.best || ms < e.best) e.best = ms; const ch = merge(tr, e.car, [row]); if (SV.ghost && (!mine || ms < mine.ms)) SV.ghost.keep(e, ms);
   if (!best || ms < best.ms) { V().banner('Рекорд трассы', fmt(ms)+(best ? `, быстрее на ${((best.ms-ms)/1000).toFixed(3).replace('.', ',')}. Было у: ${best.name}` : ''), 'gold', 4); V().sfx('fin'); }
   else { const p = top(tr).findIndex(q => low(q.name) === low(e.name))+1; V().toast(!mine || ms < mine.ms ? `${fmt(ms)}: ${p} место на трассе` : `${fmt(ms)}, ${diff(ms-mine.ms)} к твоему лучшему`, 2.8); V().sfx('lap'); }
   ref(); if (ch) { changed(); sync(); } else panel();
@@ -101,10 +101,10 @@ function draw() {
   $('kH').hidden = !l.length; $('kE').hidden = !!l.length; $('kE').textContent = only < 0 ? 'Здесь ещё никто не ездил на время. Первый круг станет рекордом.' : `На машине «${SV.CARS[only].name}» здесь ещё никто не ездил.`; $('kGo').textContent = 'Поставить рекорд: '+t.name;
   $('kS').textContent = !url() ? 'Здесь рекорды с этого компьютера и от всех, с кем ты был в одной комнате.' : state === 'off' ? 'Нет связи с общей таблицей, показаны сохранённые рекорды.' : state === 'ok' ? 'Таблица общая для всех игроков.' : 'Загружаем общую таблицу…';
 }
-function show(v, tr) { open = v; if (tr != null) sel = tr; $('rec').hidden = !v; if (!v) return; $('kM').value = hook.opt.nick; $('kC').value = hook.opt.car; draw(); sync(); }
+function show(v, tr) { open = v; if (tr != null) sel = tr; $('rec').hidden = !v; if (!v) return; $('kM').value = hook.opt.nick; $('kC').value = hook.opt.car; $('kG').value = SV.ghost.mode; draw(); sync(); }
 function init(h) {
   hook = h; SV.CARS.forEach((c, i) => { $('kF').add(new Option('только '+c.name, i)); $('kC').add(new Option(c.name, i)); });
-  $('bTA').onclick = () => show(true, S.tk.idx); $('kX').onclick = () => show(false); $('kF').onchange = e => { only = +e.target.value; draw(); }; $('kC').onchange = e => h.car(+e.target.value); $('kM').oninput = e => { h.nick(e.target.value); draw(); };
+  $('bTA').onclick = () => show(true, S.tk.idx); $('kX').onclick = () => show(false); $('kF').onchange = e => { only = +e.target.value; draw(); }; $('kC').onchange = e => h.car(+e.target.value); for (const [v, t] of SV.ghost.MODES) $('kG').add(new Option(t, v)); $('kG').value = SV.ghost.mode; $('kG').onchange = e => SV.ghost.set(e.target.value); $('kM').oninput = e => { h.nick(e.target.value); draw(); };
   $('kGo').onclick = () => { if (!$('kM').value.trim()) { $('kMe').hidden = false; $('kM').focus(); return; } $('kMe').hidden = true; show(false); h.start(sel); };
   addEventListener('keydown', e => { if (open && e.key === 'Escape') { e.preventDefault(); show(false); } }); sync();
 }
