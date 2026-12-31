@@ -7,7 +7,7 @@
    и заодно занимает адрес комнаты, чтобы код и ссылка продолжали работать. */
 (function () {
 'use strict';
-const SV = window.SV, PRE = 'sem-vetrov-8-', ABC = 'abcdefghjkmnpqrstuvwxyz23456789', MAX = 8;
+const SV = window.SV, PRE = 'sem-vetrov-9-', ABC = 'abcdefghjkmnpqrstuvwxyz23456789', MAX = 8;
 SV.newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => ABC[b % ABC.length]).join('');
 SV.cleanCode = s => String(s||'').toLowerCase().replace(/^.*#/, '').replace(/[^a-z0-9]/g, '').slice(0, 8);
 let lib = null;

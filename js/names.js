@@ -48,11 +48,12 @@ function spots(tk, rnd) {
 
 N.place = seed => {
   const tk = S.tk, w = S.w; if (!tk || !w) return; if (!tex) draw(); if (geo) { geo.removeFromParent(); geo.traverse(m => m.geometry && m.geometry.dispose()); }
-  const rnd = SV.rng(seed|0), at = spots(tk, rnd), who = NAMES.map((_, i) => i), g = geo = new T.Group(), W = tk.W, o = K.prop(), q = new K.Geo([['uv',2],['aC',4]]), D = P('#15171b',.5,.7), M = P('#6c7278',.4,.85), F = P('#07080b',.62,.2); N.list = [];
+  const ring = tk.def.arena, rnd = SV.rng(seed|0), at = ring ? NAMES.map((_, i) => (i+.5)*tk.L/NAMES.length) : spots(tk, rnd), who = NAMES.map((_, i) => i), g = geo = new T.Group(), W = tk.W, o = K.prop(), q = new K.Geo([['uv',2],['aC',4]]), D = P('#15171b',.5,.7), M = P('#6c7278',.4,.85), F = P('#07080b',.62,.2); N.list = [];
   for (let i = who.length-1; i > 0; i--) { const j = Math.floor(rnd()*(i+1)); [who[i], who[j]] = [who[j], who[i]]; }
   at.forEach((s, i) => {
-    const k = who[i], c = C(NAMES[k][1]), a = tk.at(s, 0), cs = Math.cos(a.a), sn = Math.sin(a.a), w2 = Math.min(23, W*1.85), h = w2*CH/CW, y0 = 6.9, top = y0+h+.55, X = W+tk.wide(s)+5.6, B = (x, y, z) => [a.x+x*cs+z*sn, a.y+y, a.z-x*sn+z*cs], uv = [[0,0],[1,0],[1,1],[0,1]], e = [c.r, c.g, c.b, k+.5];
-    for (const u of [-1,1]) { const p = tk.at(s, u*X), b = B(u*X, 0, 0); o.box(b[0], p.y-.6, b[2], a.a, .62, a.y-p.y+top+.75, .62, D, { taper: .72 }); o.box(b[0], p.y-.1, b[2], a.a, 1.3, .5, 1.3, M); o.tube(B(u*(X-.1),top-2.2,0), B(u*(X-2.4),top,0), .09, .09, 6, D); }
+    const k = who[i], c = C(NAMES[k][1]), a = tk.at(s, ring ? -(W+9.8) : 0); if (ring) a.a -= Math.PI/2;   // на арене имена висят кольцом над трибунами, лицом к середине
+    const cs = Math.cos(a.a), sn = Math.sin(a.a), w2 = Math.min(23, W*1.85), h = w2*CH/CW, y0 = ring ? 13.2 : 6.9, top = y0+h+.55, X = ring ? w2/2 : W+tk.wide(s)+5.6, B = (x, y, z) => [a.x+x*cs+z*sn, a.y+y, a.z-x*sn+z*cs], uv = [[0,0],[1,0],[1,1],[0,1]], e = [c.r, c.g, c.b, k+.5];
+    for (const u of [-1,1]) { const p = ring ? a : tk.at(s, u*X), b = B(u*X, 0, 0); if (ring) { const f = B(u*X*.8, 12.4, 0); o.tube(f, [f[0], a.y+top, f[2]], .16, .14, 7, D); continue; } o.box(b[0], p.y-.6, b[2], a.a, .62, a.y-p.y+top+.75, .62, D, { taper: .72 }); o.box(b[0], p.y-.1, b[2], a.a, 1.3, .5, 1.3, M); o.tube(B(u*(X-.1),top-2.2,0), B(u*(X-2.4),top,0), .09, .09, 6, D); }
     for (const z of [-.28,.28]) for (const y of [top-.32,top+.32]) o.tube(B(-X,y,z), B(X,y,z), .07, .07, 6, D);
     const n = Math.round(X*2/1.5); for (let j = 0; j < n; j++) { const x0 = -X+j*2*X/n, x1 = x0+2*X/n, t = j&1 ? 1 : -1; for (const z of [-.28,.28]) o.tube(B(x0,top-.32*t,z), B(x1,top+.32*t,z), .035, .035, 5, D); }
     const m = B(0, y0, 0); o.box(m[0], m[1], m[2], a.a, w2+.3, h, .34, F, { faces: 'fblrtu' });
@@ -65,5 +66,5 @@ N.place = seed => {
 N.race = () => { let h = S.g.r*7919+S.g.tr*131; const k = S.net ? S.net.code : String(Math.random()); for (let i = 0; i < k.length; i++) h = Math.imul(h^k.charCodeAt(i), 16777619); N.place(h); };
 // ближние баннеры красят дорогу и машины своим цветом
 N.update = cam => { const n = .07+.93*G.u.uNight.value; // на солнце неон дорогу почти не красит
-  for (const b of N.list) { const D = Math.hypot(b.x-cam.position.x, b.z-cam.position.z); if (D > 150) continue; const k = 1.5*n*clamp((150-D)/50, 0, 1), c = Math.cos(b.a), s = Math.sin(b.a); for (const u of [-.27,.27]) G.dyn.add(3, b.x+u*b.w*c-s*5, b.z-u*b.w*s-c*5, 12, 12, b.c, k, 0); } };
+  for (const b of N.list) { const D = Math.hypot(b.x-cam.position.x, b.z-cam.position.z); if (D > 150 || S.tk.def.arena) continue; const k = 1.5*n*clamp((150-D)/50, 0, 1), c = Math.cos(b.a), s = Math.sin(b.a); for (const u of [-.27,.27]) G.dyn.add(3, b.x+u*b.w*c-s*5, b.z-u*b.w*s-c*5, 12, 12, b.c, k, 0); } };
 })();

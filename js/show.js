@@ -75,10 +75,11 @@ X.track = (tk, w) => {
     const lc = new T.Mesh(q, G.shader({ transparent: true, depthWrite: false, side: T.DoubleSide, ...G.ADD, uniforms: { uSn: { value: w.look.precip === 'snow' ? 1 : 0 } }, vertexShader: 'attribute vec4 aP; attribute vec3 aC; varying vec2 vQ; varying vec3 vC; varying float vA; void main(){ vQ=position.xy; vC=aC; vec3 d=vec3(aP.x-cameraPosition.x,0.,aP.z-cameraPosition.z); float D=length(d); d/=max(D,.1); vec3 r=vec3(-d.z,0.,d.x); vA=smoothstep(3.,11.,D)*exp(-D*.011); vec3 p=aP.xyz+r*position.x*5.4+vec3(0.,(position.y*1.12)*aP.w,0.); gl_Position=projectionMatrix*svPlace(vec4(p,1.)); }',
       fragmentShader: 'varying vec2 vQ; varying vec3 vC; varying float vA; uniform float uSn; void main(){ if(uPass>.5) discard; float y=vQ.y*1.12,t=1.-y,x=abs(vQ.x)*5.4; float w=.22+max(t,0.)*4.3; float c=t>0.?exp(-pow(x/w,2.)*2.4)*pow(1.-min(t,1.),1.15)*(.45+.55*exp(-t*3.)):0.; float s=svN(vec2(vQ.x*(uSn>.5?46.:120.)+vC.r*9.,y*(uSn>.5?30.:7.)+uT*(uSn>.5?2.2:11.))); c*=.8+.4*s*s; vec2 h=vec2(x,(y-1.)*7.6); float r2=dot(h,h); float g=exp(-r2*3.2)*.9+exp(-r2*.42)*.16; gl_FragColor=vec4(vC*(c*.085+g*.5)*vA*uNight,0.); }' }));
     lc.frustumCulled = false; lc.renderOrder = 5; lc.layers.set(0); g.add(lc); }
+  if (tk.def.arena) m.visible = f.visible = false;   // на арене финишных ворот нет
   X.gate = { x: a.x, y: a.y, z: a.z, a: a.a, W }; w.group.add(g); g.userData.keep = 1;
 };
 function finish(dt, t) {
-  const e = SV.view.target(), rt = S.g ? SV.rules.raceTime() : 0, on = X.pod || S.phase === 'res' || (S.phase === 'race' && e && rt > .5 && (e.fin || e.lap >= S.g.lp-1)); X.final = clamp(X.final+(on ? dt/1.1 : -dt/.5), 0, 1); X.u.uF.value = X.final; X.u.uB.value = .02; X.arrows.visible = X.final > 0 && !X.pod;
+  const e = SV.view.target(), rt = S.g ? SV.rules.raceTime() : 0, on = X.pod || S.phase === 'res' || (S.phase === 'race' && e && rt > .5 && (S.g.md|0) < 2 && (e.fin || e.lap >= S.g.lp-1)); X.final = clamp(X.final+(on ? dt/1.1 : -dt/.5), 0, 1); X.u.uF.value = X.final; X.u.uB.value = .02; X.arrows.visible = X.final > 0 && !X.pod && !S.tk.def.arena;
   const g = X.gate; for (const b of X.beams) { const q = b.userData; b.visible = X.final > .02; b.rotation.set(Math.sin(t*.55+q.k*2.1+q.sd)*.3, g.a, -q.sd*(.36+.18*Math.cos(t*.43+q.k*1.7)), 'YXZ'); }
   if (X.final > 0 && Math.hypot(g.x-G.cam.position.x, g.z-G.cam.position.z) < 130) { const b = 1+.25*Math.sin(t*7.5), c = Math.cos(g.a), s = Math.sin(g.a); for (const [z, x, col, k] of [[-7,-5,PINK,1.6],[-7,5,PINK,1.6],[8,0,CYAN,1.4]]) G.dyn.add(3, g.x+x*c+z*s, g.z-x*s+z*c, 17, 17, col, k*b*X.final, 0); }
 }
@@ -144,7 +145,7 @@ X.cam = (t, me) => {
     const u = k-d.wide, z = ease(clamp(u/2.6, 0, 1)), o = Math.sin(u*.22)*4.2; return { p: at(d.s0-lerp(10, tall() ? 23 : 17.5, z), o, lerp(1.5, 2.5, z)), l: at(d.s0+2, 0, lerp(2, tall() ? 3 : 4.2, z)), fov: lerp(40, tall() ? 58 : 50, z), k: 1, cut: true }; }
   if (S.phase !== 'race' || !me || X.still) return null; const rt = SV.rules.raceTime();
   // перед стартом: проезд вдоль решётки, потом облёт своей машины
-  if (rt < -1.1) { const L = S.tk.L; if (rt < -4.2) { const u = clamp((rt+6)/1.8, 0, 1); return { p: at(L+6-u*12, lerp(-5.5, -1.2, u), .75+u*.5), l: at(L-22, lerp(1.5, 0, u), 1), fov: 46, k: 1 }; }
+  if (rt < -1.1) { const L = S.tk.L; if (rt < -4.2 && !S.tk.def.arena) { const u = clamp((rt+6)/1.8, 0, 1); return { p: at(L+6-u*12, lerp(-5.5, -1.2, u), .75+u*.5), l: at(L-22, lerp(1.5, 0, u), 1), fov: 46, k: 1 }; }
     const u = clamp((rt+4.2)/2.2, 0, 1), a = me.h+lerp(.55, 2.35, ease(u)), D = lerp(5, 6.2, u); return { p: [me.x+Math.sin(a)*D, me.y+lerp(.7, 1.7, u), me.z+Math.cos(a)*D], l: [me.x, me.y+.65, me.z], fov: lerp(40, 54, u), k: 1-ease(clamp((rt+2.3)/1.2, 0, 1)) }; }
   if (me.fin && X.fc && t < S.specAt) { const u = t-X.fc.t; return { p: X.fc.p, l: [me.x, me.y+.8, me.z], fov: lerp(58, 30, ease(clamp(u/2.4, 0, 1))), k: 1, cut: u < .1 }; }
   const e = SV.view.target(); if (e && e.wreck > 0) { const u = clamp((2.6-e.wreck)/2.6, 0, 1), a = e.h+2.4+u*1.5; return { p: [e.x+Math.sin(a)*12.5, Math.max(e.gy, e.y-1)+lerp(1.5, 3.4, u), e.z+Math.cos(a)*12.5], l: [e.x, e.y+.6, e.z], fov: 46, k: ease(clamp(u*7, 0, 1))*ease(clamp((1-u)*5, 0, 1)) }; }
@@ -152,6 +153,6 @@ X.cam = (t, me) => {
 };
 X.finishCam = me => { const sd = me.d > 0 ? -1 : 1; X.fc = { t: now(), p: at(50, sd*(S.tk.W-1.3), 1.05) }; };
 X.reset = () => { X.fc = null; X.final = 0; bolt.at = 0; shells.length = later.length = 0; Object.assign(pu, { f: 0, ca: 0, hurt: 0, grey: 0 }); X.done = new Set(); };
-X.update = (t, dt, cam) => { sky(dt, cam); finish(dt, t); if (S.phase === 'race') { X.done = X.done||new Set(); for (const e of S.ents) if (e.fin && !X.done.has(e.id)) { X.done.add(e.id); X.cross(e, S.rank.indexOf(e)+1); } } podium(dt); party(dt); };
+X.update = (t, dt, cam) => { sky(dt, cam); finish(dt, t); if (S.phase === 'race') { X.done = X.done||new Set(); for (const e of S.ents) if (e.fin && !X.done.has(e.id)) { X.done.add(e.id); if ((S.g.md|0) < 2) X.cross(e, S.rank.indexOf(e)+1); } } podium(dt); party(dt); };
 void mix; void v3;
 })();

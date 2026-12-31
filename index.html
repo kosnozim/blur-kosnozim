@@ -33,7 +33,7 @@ input[type=text],select{display:block;width:100%;height:44px;margin-top:5px;padd
 select{appearance:none;-webkit-appearance:none;background:#ffffff0d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23a3afbc' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center/11px;padding-right:30px}select option{background:#12171f}select:disabled{opacity:.6}
 .b{min-height:46px;padding:8px 18px;font-weight:500;font-size:16px;border:1px solid var(--line);border-radius:3px;background:#ffffff0d;color:var(--tx);text-align:center}
 .b:hover{background:#ffffff1c}.b.hot{background:var(--amb);border-color:var(--amb);color:#160d02;font-weight:600}.b.hot:hover{background:#ffc273}.b:disabled{opacity:.5;cursor:default}
-.stack{display:grid;gap:10px}.go{position:sticky;bottom:calc(-22px - var(--sb));margin:0 -26px;padding:12px 26px calc(16px + var(--sb));background:#0a0e14;border-top:1px solid var(--line);z-index:1;grid-template-columns:1fr auto}.go p,#bForce{grid-column:1/3;font-size:14px}.go #wait{order:-1}.seg{display:grid;grid-template-columns:auto repeat(7,1fr);gap:4px;margin-top:5px}.seg button{height:44px;border:1px solid var(--line);border-radius:3px;background:#ffffff0d;font-size:16px;white-space:nowrap}.seg button:first-child{padding:0 9px;font-size:14px}.seg button:not(:disabled):hover{background:#ffffff21}.seg button:disabled{cursor:default;color:var(--dim)}.seg button.no{opacity:.35}.seg button[aria-pressed=true]{background:var(--amb);border-color:var(--amb);color:#14100a;font-weight:500}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.join{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+.stack{display:grid;gap:10px}.go{position:sticky;bottom:calc(-22px - var(--sb));margin:0 -26px;padding:12px 26px calc(16px + var(--sb));background:#0a0e14;border-top:1px solid var(--line);z-index:1;grid-template-columns:1fr auto}.go p,#bForce{grid-column:1/3;font-size:14px}.go #wait{order:-1}.seg.tri{grid-template-columns:repeat(3,1fr)}.seg.tri i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}.seg{display:grid;grid-template-columns:auto repeat(7,1fr);gap:4px;margin-top:5px}.seg button{height:44px;border:1px solid var(--line);border-radius:3px;background:#ffffff0d;font-size:16px;white-space:nowrap}.seg button:first-child{padding:0 9px;font-size:14px}.seg button:not(:disabled):hover{background:#ffffff21}.seg button:disabled{cursor:default;color:var(--dim)}.seg button.no{opacity:.35}.seg button[aria-pressed=true]{background:var(--amb);border-color:var(--amb);color:#14100a;font-weight:500}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.join{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
 #msg{border-left:2px solid var(--amb);background:#ffb14a17;padding:9px 12px}
 details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer;min-height:28px;color:var(--tx)}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin-top:8px;font-size:14px;color:var(--dim)}.keys b{font-weight:500;color:var(--tx)}
@@ -108,13 +108,14 @@ body[data-mir]:not(.touch) #top{top:124px}body[data-mir]:not(.touch) #toast{top:
 #bars::before,#bars::after{content:"";position:fixed;left:0;right:0;height:9vh;background:#000;transition:transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}#bars::before{top:0;transform:translateY(-101%)}#bars::after{bottom:0;transform:translateY(101%)}body[data-film="1"] #bars::before,body[data-film="1"] #bars::after{transform:none}body[data-film="1"] #kh{bottom:calc(9vh + 14px)}
 #tl,#ord,#map,#br,#win,#wnw,#feed,#tags{transition:opacity .35s}body[data-film="1"] :is(#tl,#ord,#map,#br,#win,#wnw,#feed,#tags,#touch,#top){opacity:0}
 #lapN.last{color:#ff9dbd;text-shadow:0 0 12px #ff2d7a}
-#fl{width:250px;background:var(--pan);border-radius:3px;padding:7px 13px 9px;border:1px solid #ff2d7a8c}#fl div{display:flex;justify-content:space-between;align-items:baseline;color:#ffc4d7;font-weight:500}#fl b{font:500 24px/1 var(--num);color:#fff}#fl i{display:block;height:2px;background:#ffffff26;margin-top:5px}#fl u{display:block;height:100%;background:#ff2d7a;transform-origin:0 50%}#fl.near{border-color:#19d3ff;box-shadow:0 0 22px -4px #19d3ff}#fl.near u{background:#19d3ff}#fl.near div{color:#c4f3ff}
+#fl{width:250px;background:var(--pan);border-radius:3px;padding:7px 13px 9px;border:1px solid #ff2d7a8c}#fl div{display:flex;justify-content:space-between;align-items:baseline;color:#ffc4d7;font-weight:500}#fl b{font:500 24px/1 var(--num);color:#fff}#fl i{display:block;height:2px;background:#ffffff26;margin-top:5px}#fl u{display:block;height:100%;background:#ff2d7a;transform-origin:0 50%}#fl.wait{border-color:#ffffff3d}#fl.wait u{background:#ffb14a}#fl.wait div{color:var(--tx)}#ord li.out{opacity:.45}#tBest q{quotes:none;font-weight:500}
+#fl.near{border-color:#19d3ff;box-shadow:0 0 22px -4px #19d3ff}#fl.near u{background:#19d3ff}#fl.near div{color:#c4f3ff}
 :where(#ban){--g:#ff2d7a;--l:#ffe3ec}#ban{position:fixed;left:0;right:0;top:25%;text-align:center;pointer-events:none;padding:0 4vw}#ban b{display:block;font:500 clamp(30px,7.2vw,104px)/1.08 "Unbounded",sans-serif;color:var(--l);text-shadow:0 0 6px var(--g),0 0 20px var(--g),0 0 54px var(--g),0 2px 3px #000a}#ban span{display:block;margin-top:10px;font-size:clamp(16px,2vw,24px);text-shadow:0 1px 6px #000}#ban.cyan{--g:#12b4e6;--l:#e2f9ff}
 .gold{--g:#ffb01f;--l:#fff0c4;--a:#ffe9a6;--z:#b9790f}.silver{--g:#8fb4d8;--l:#f4f9ff;--a:#f7fbff;--z:#7d8b9a}.bronze{--g:#e0703a;--l:#ffe0cb;--a:#ffcfa6;--z:#8d4a20}
 #card{position:fixed;left:calc(5vw + var(--sl));bottom:calc(13vh + var(--sb));display:flex;gap:22px;align-items:center;pointer-events:none;text-shadow:0 2px 12px #000c}#card i,.md{display:grid;place-items:center;border-radius:50%;font-style:normal;color:#231503;text-shadow:none;background:radial-gradient(circle at 34% 26%,#fff 0,var(--a) 24%,var(--g) 58%,var(--z) 100%)}#card i{width:clamp(74px,11vw,124px);aspect-ratio:1;font:500 clamp(48px,7.4vw,86px)/1 var(--num);box-shadow:0 0 50px -6px var(--g),inset 0 0 0 4px #ffffff40,inset 0 0 0 9px #00000018}#card b{display:block;font:500 clamp(30px,5.4vw,70px)/1.05 "Unbounded",sans-serif;color:var(--l);text-shadow:0 0 26px var(--g)}#card strong{display:block;font-weight:500;font-size:clamp(20px,2.6vw,32px);line-height:1.25}#card span{color:var(--dim);white-space:pre;font-size:16px}
 .md{width:32px;height:32px;margin-left:auto;font:500 21px/1 var(--num);box-shadow:0 0 16px -3px var(--g)}#res tr.gold td{background:#ffb01f24}#res tr.silver td{background:#a9c4de1c}#res tr.bronze td{background:#e0703a1f}#res tr:is(.gold,.silver,.bronze) .nm{font-weight:600;color:var(--l)}#res tr.me td{box-shadow:inset 0 1px #ffffff3d,inset 0 -1px #ffffff3d}#res .tot small{font:12px/1.1 "Golos Text",sans-serif;color:var(--amb)}
 #res.wait{visibility:hidden}#res.pod{place-items:center end}#res.pod>div{width:min(660px,51vw);padding:20px 18px}#res.pod h2{font-size:46px}#res.pod td,#res.pod th{padding:5px 7px}#res.pod .nm{padding-left:16px}
-@media(orientation:portrait) and (max-width:860px){#res.pod{display:block;padding-top:calc(40vh + var(--st))}#res.pod>div{width:100%;padding:14px 8px}#res.pod h2{font-size:36px}#res.pod td,#res.pod th{padding:5px 4px}#res.cup :is(th,td):nth-child(4){display:none}#res.pod .tot small{white-space:nowrap}}
+@media(orientation:portrait) and (max-width:860px){#res.pod{display:block;padding-top:calc(40vh + var(--st))}#res.pod>div{width:100%;padding:14px 8px}#res.pod h2{font-size:36px}#res.pod td,#res.pod th{padding:5px 4px}#res.cup :is(th,td):nth-child(4){display:none}#res.pod td{font-size:13px}#res.pod th{font-size:11px;padding:5px 3px}#res.pod .tot small{white-space:nowrap}}
 @media(max-height:520px){#res.pod h2{font-size:30px}#res.pod>div{width:57vw;padding:10px 8px}#res.pod td{font-size:12.5px;padding:3px 4px}#res.pod .pl{font-size:20px}#res.pod .tot{font-size:18px}.md{width:24px;height:24px;font-size:17px}}
 @media(max-width:860px){.md{width:25px;height:25px;font-size:17px}#card{gap:14px}}
 /* чемпионат, титулы, быстрые фразы */
@@ -171,10 +172,12 @@ body[data-mir]:not(.touch) #top{top:124px}body[data-mir]:not(.touch) #toast{top:
       <div id="inv" class="stack"><div><small>Код комнаты</small><div id="code"></div></div><button class="b" id="bCopy">Поделиться ссылкой</button></div>
       <div><h3 id="pc"></h3><ul id="plist"></ul><div id="sayL" class="sayb" style="margin-top:10px" hidden></div></div>
       <div class="stack"><div><small id="lBt">Сколько ботов</small><div id="nBt" class="seg" role="group" aria-labelledby="lBt"></div></div>
-        <label>Формат<select id="sCp"><option value="0">одна гонка</option><option value="3">чемпионат, 3 гонки</option><option value="4">чемпионат, 4 гонки</option><option value="5">чемпионат, 5 гонок</option></select></label>
+        <label>Режим<select id="sMd"></select></label><small id="mdn" hidden></small>
+        <div id="tmB" hidden><small id="lSd">Твоя команда</small><div id="nSd" class="seg tri" role="group" aria-labelledby="lSd"></div></div>
+        <label id="lCp">Формат<select id="sCp"><option value="0">одна гонка</option><option value="3">чемпионат, 3 гонки</option><option value="4">чемпионат, 4 гонки</option><option value="5">чемпионат, 5 гонок</option></select></label>
         <label id="lTr">Трасса<select id="sTr"></select></label><small id="trn"></small><button class="b" id="bMix" hidden>Перемешать остальные трассы</button>
         <div class="two"><label>Время суток<select id="sTm"></select></label><label>Время года<select id="sSs"></select></label></div>
-        <div class="two"><label>Круги<select id="sLp"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label><label id="lSk">Боты ездят<select id="sSk"><option value="0.86">спокойно</option><option value="0.95" selected>уверенно</option><option value="1.04">зло</option></select></label></div></div>
+        <div class="two"><label id="lLp">Круги<select id="sLp"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label><label id="lSk">Боты ездят<select id="sSk"><option value="0.86">спокойно</option><option value="0.95" selected>уверенно</option><option value="1.04">зло</option></select></label></div></div>
       <div class="stack go"><button class="b hot" id="bGo">Готов</button><button class="b" id="bLeave">Выйти</button><p id="wait" class="sub"></p><button class="b" id="bForce">Начать, не дожидаясь остальных</button></div>
     </div>
     <details><summary>Управление</summary><div class="keys"><b>W S</b><span>газ и тормоз</span><b>A D</b><span>руль</span><b>Пробел</b><span>занос</span><b>← →</b><span>выбрать бонус</span><b>↑</b><span>выстрелить вперёд</span><b>↓</b><span>выстрелить назад</span><b>X</b><span>выбросить бонус</span><b>C</b><span>взгляд назад</span><b>R</b><span>вернуться на дорогу</span><b>T, 1–8</b><span>быстрая фраза</span><b>H, M</b><span>гудок, звук</span><b>G</b><span>призрак в заезде на время</span><b>F</b><span>на весь экран</span><b>Esc</b><span>пауза и выход</span></div><p class="sub" style="font-size:14px;margin-top:8px">Геймпад тоже работает: X стреляет вперёд, B назад, Y меняет слот.</p></details>
@@ -195,14 +198,14 @@ body[data-mir]:not(.touch) #top{top:124px}body[data-mir]:not(.touch) #toast{top:
 <div id="mir" aria-hidden="true"></div>
 <div id="hud" hidden>
   <div id="tl"><div id="pos"><b id="posN" style="font-weight:inherit">1</b><span id="posA">/8</span></div>
-    <div id="lapw"><span>Круг</span><div id="lapN">1/3</div><span id="tLapL">Время круга</span><div id="tLap">0:00,00</div><span>Лучший круг</span><div id="tBest">–</div><span class="tx">Рекорд трассы</span><div class="tx" id="tRec">–</div></div></div>
+    <div id="lapw"><span id="lapL">Круг</span><div id="lapN">1/3</div><span id="tLapL">Время круга</span><div id="tLap">0:00,00</div><span id="tBstL">Лучший круг</span><div id="tBest">–</div><span class="tx">Рекорд трассы</span><div class="tx" id="tRec">–</div></div></div>
   <ol id="tr"></ol>
   <ol id="ord"></ol>
   <canvas id="map" width="340" height="340"></canvas><div id="feed"></div>
   <div id="br"><canvas id="gz" aria-hidden="true"></canvas></div>
   <div id="wnw"><div id="wn" hidden><div id="wnN"></div><div id="wnH"></div></div></div><div id="win"><button class="slot"></button><button class="slot"></button><button class="slot"></button></div>
   <div id="kh" hidden><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>ехать</span></div><div><kbd>Пробел</kbd><span>занос</span></div><div class="bx"><kbd>←</kbd><kbd>→</kbd><span>выбрать бонус</span></div><div class="bx"><kbd>↑</kbd><span>вперёд</span></div><div class="bx"><kbd>↓</kbd><span>назад</span></div><div class="tx"><kbd>R</kbd><span>круг заново</span></div><div class="tx"><kbd>Esc</kbd><span>закончить</span></div></div><div id="toast"></div><div id="fans"></div><div id="cnt"></div><div id="warn" hidden>Не в ту сторону</div><div id="inc" hidden><i id="incI"></i><span id="incN"></span></div>
-  <div id="top"><div id="dl" hidden></div><div id="fl" hidden><div><span>Последний круг</span><b id="flN"></b></div><i><u id="flB"></u></i></div><div id="tail" hidden>До конца гонки<b id="tailN">30</b></div></div>
+  <div id="top"><div id="dl" hidden></div><div id="fl" hidden><div><span id="flT">Последний круг</span><b id="flN"></b></div><i><u id="flB"></u></i></div><div id="tail" hidden>До конца гонки<b id="tailN">30</b></div></div>
   <div id="watch" hidden><button class="ar" id="wPrev" aria-label="Предыдущий гонщик"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><span>Смотришь за: <b id="watchN"></b></span><button class="ar" id="wNext" aria-label="Следующий гонщик"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
   <button class="b" id="bEnd" hidden>Завершить гонку</button>
 </div>
@@ -222,29 +225,30 @@ body[data-mir]:not(.touch) #top{top:124px}body[data-mir]:not(.touch) #toast{top:
 <div id="boot"><b>Семь ветров</b><div><i id="bootB"></i></div><span id="bootS">Загружаем ночной город</span></div>
 
 <script src="lib/three.bundle.js"></script>
-<script src="js/core.js?v=12"></script>
-<script src="js/rules.js?v=12"></script>
-<script src="js/series.js?v=12"></script>
-<script src="js/gfx.js?v=12"></script>
-<script src="js/icons.js?v=12"></script>
-<script src="js/cars.js?v=12"></script>
-<script src="js/road.js?v=12"></script>
-<script src="js/kit.js?v=12"></script>
-<script src="js/course.js?v=12"></script>
-<script src="js/level.js?v=12"></script>
-<script src="js/world.js?v=12"></script>
-<script src="js/fx.js?v=12"></script>
-<script src="js/audio.js?v=12"></script>
-<script src="js/net.js?v=12"></script>
-<script src="js/boom.js?v=12"></script>
-<script src="js/show.js?v=12"></script>
-<script src="js/names.js?v=12"></script>
-<script src="js/gauge.js?v=12"></script>
-<script src="js/records.js?v=12"></script>
-<script src="js/ghost.js?v=12"></script>
-<script src="js/visits.js?v=12"></script>
-<script src="js/talk.js?v=12"></script>
-<script src="js/view.js?v=12"></script>
-<script src="js/game.js?v=12"></script>
+<script src="js/core.js?v=13"></script>
+<script src="js/rules.js?v=13"></script>
+<script src="js/series.js?v=13"></script>
+<script src="js/modes.js?v=13"></script>
+<script src="js/gfx.js?v=13"></script>
+<script src="js/icons.js?v=13"></script>
+<script src="js/cars.js?v=13"></script>
+<script src="js/road.js?v=13"></script>
+<script src="js/kit.js?v=13"></script>
+<script src="js/course.js?v=13"></script>
+<script src="js/level.js?v=13"></script>
+<script src="js/world.js?v=13"></script>
+<script src="js/fx.js?v=13"></script>
+<script src="js/audio.js?v=13"></script>
+<script src="js/net.js?v=13"></script>
+<script src="js/boom.js?v=13"></script>
+<script src="js/show.js?v=13"></script>
+<script src="js/names.js?v=13"></script>
+<script src="js/gauge.js?v=13"></script>
+<script src="js/records.js?v=13"></script>
+<script src="js/ghost.js?v=13"></script>
+<script src="js/visits.js?v=13"></script>
+<script src="js/talk.js?v=13"></script>
+<script src="js/view.js?v=13"></script>
+<script src="js/game.js?v=13"></script>
 </body>
 </html>

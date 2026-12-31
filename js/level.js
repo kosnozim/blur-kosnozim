@@ -3,7 +3,7 @@
 'use strict';
 const SV = window.SV, T = THREE, G = SV.gfx, K = SV.kit, { clamp, lerp, smooth } = SV, C = K.C, P = K.P;
 // цвет неона у каждой трассы: стрелки, дуги тоннеля, кромка эстакады
-const NEON = { salt: '#ff2e88', light: '#ff8a1e', pass: '#ff3b2e', river: '#19d8ff', taiga: '#ffb31a', cliff: '#ff2e88', forest: '#ff7a1e', ice: '#ff3158', gp: '#ffcc1a' };
+const NEON = { salt: '#ff2e88', light: '#ff8a1e', pass: '#ff3b2e', river: '#19d8ff', taiga: '#ffb31a', cliff: '#ff2e88', forest: '#ff7a1e', ice: '#ff3158', gp: '#ffcc1a', eye: '#19d3ff' };
 const CONC = P('#ffffff',.8,0,0,1), DARK = P('#14161a',.5,.6), STEEL = P('#8d9296',.38,.9,0,0);
 
 /* стрелка: трубка-уголок. Цвет накаляется в середине, вспышка бежит от стрелки к стрелке в сторону поворота.

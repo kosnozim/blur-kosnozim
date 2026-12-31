@@ -36,7 +36,7 @@ const F = {
   al=mix(al,uShA*(.6+.8*hgt)*(.7+.6*n6),sh*uRd.z);
   // разметка: краска стёрта там, где выступает камень
   float fw=fwidth(vS.y)*.75+.004; float ln=1.-smoothstep(.09,.09+fw,abs(ad-(W-.7))); float cc=W>12.?W/3.:0.; float ds=1.-smoothstep(.08,.08+fw,abs(ad-cc)); ds*=step(fract(vS.x/12.),.42); ln=max(ln,ds);
-  if(vS.x<9.||vS.x>uRd.y-60.){ float s=vS.x<9.?vS.x:vS.x-uRd.y; if(s>0.&&s<2.7&&ad<W-1.){ vec2 q=floor(vec2(s/.9,(vS.y+W)/((W*2.)/18.))); ln=mod(q.x+q.y,2.); } }
+  if(W<20.&&(vS.x<9.||vS.x>uRd.y-60.)){ float s=vS.x<9.?vS.x:vS.x-uRd.y; if(s>0.&&s<2.7&&ad<W-1.){ vec2 q=floor(vec2(s/.9,(vS.y+W)/((W*2.)/18.))); ln=mod(q.x+q.y,2.); } }
   float kb=vHot*step(W-1.05,ad)*(1.-sh); float worn=smoothstep(.10,.42,hgt+n2*.5-.15-rub*.25); ln*=worn*(1.-crk);
   if(kb>.02){ float st=step(.5,fract(vS.x/2.6)); vec3 kc=mix(vec3(.42,.018,.012),vec3(.5),st); al=mix(al,kc*(.55+.45*worn),kb*(.35+.6*worn)); ln*=1.-kb; }
   al=mix(al,vec3(.55,.54,.5),ln*.82);
