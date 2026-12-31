@@ -114,7 +114,7 @@ X.podium = (res, cup) => {
   top.forEach((x, i) => { const p = tk.at(s0+(i ? .9 : 0), DS[i]), h = HS[i], M = METAL[i], a = p.a+Math.PI, W = 3.7, D = 6, e2 = P(M.c, .3, 0, .42), body = P(M.c.clone().multiplyScalar(.5), i === 1 ? .22 : .3, 1, 0), dark = P('#0a0b0e', .16, .55); o.box(p.x,p.y-.6,p.z,a,W,h+.55,D,body); o.box(p.x,p.y+h-.06,p.z,a,W+.1,.07,D+.1,dark); const c = Math.cos(a), n = Math.sin(a), Q = (u, v) => [p.x+u*c+v*n, p.z-u*n+v*c];
     for (const [u, v, w, d] of [[0,D/2+.04,W+.12,.05],[0,-D/2-.04,W+.12,.05],[W/2+.04,0,.05,D],[-W/2-.04,0,.05,D]]) for (const y of [h-.13, .06]) { const [x2, z2] = Q(u, v); o.box(x2, p.y+y, z2, a, w, .05, d, e2); }
     const nh = Math.min(1.25, h*.82), nw = nh, F = (u, y) => { const [x2, z2] = Q(u, D/2+.07); return [x2, p.y+y, z2]; }, u0 = i/3, uv = [[u0,0],[u0+1/3,0],[u0+1/3,1],[u0,1]], yb = (h-nh)/2; nb.quad(F(-nw/2,yb),F(nw/2,yb),F(nw/2,yb+nh),F(-nw/2,yb+nh),[k => uv[k],[i]]);
-    const e = SV.makeEnt('pod'+i, 'bot', x[1], clamp(x[2]|0,0,SV.CARS.length-1), clamp(x[3]|0,0,7)); SV.place(e, tk, s0+(i ? .9 : 0), DS[i], 0); e.h = a+(i ? (i === 1 ? .32 : -.32) : .2); e.show = true; e.y0 = p.y+h; e.y = 400; e.air = true; e.st = i === 1 ? .5 : i ? -.5 : .35; SV.view.addCar(e); S.ents.push(e); cars.push({ e, i, p, y: p.y+h, M, row: x, on: false }); });
+    const e = SV.makeEnt('pod'+i, 'bot', x[1], clamp(x[2]|0,0,SV.CARS.length-1), clamp(x[3]|0,0,SV.COLORS.length-1)); e.lk = ((S.g.gr||[]).find(q => q[0] === x[0])||[])[6]|0; SV.place(e, tk, s0+(i ? .9 : 0), DS[i], 0); e.h = a+(i ? (i === 1 ? .32 : -.32) : .2); e.show = true; e.y0 = p.y+h; e.y = 400; e.air = true; e.st = i === 1 ? .5 : i ? -.5 : .35; SV.view.addCar(e); S.ents.push(e); cars.push({ e, i, p, y: p.y+h, M, row: x, on: false }); });
   const m = o.mesh(K.mats().prop, 1); m.castShadow = m.receiveShadow = true; const nm = nb.mesh(G.shader({ transparent: true, depthWrite: false, ...G.ADD, uniforms: { tN: { value: numT } }, vertexShader: 'attribute float aE; varying float vE; varying vec2 vQ; void main(){ vQ=uv; vE=aE; gl_Position=projectionMatrix*svPlace(modelMatrix*vec4(position,1.)); }', fragmentShader: `varying float vE; varying vec2 vQ; uniform sampler2D tN; void main(){ float t=texture2D(tN,vQ).r; vec3 c=vE<.5?vec3(1.,.72,.2):vE<1.5?vec3(.8,.9,1.):vec3(1.,.5,.2); c=c*t*1.3+vec3(1.)*pow(max(t,0.),4.)*.8; gl_FragColor=vec4(c,0.); }` }), 1); nm.frustumCulled = false; nm.renderOrder = 7; g.add(m, nm); scene.add(g);
   let prize = null; if (cup) { prize = trophy(); prize.position.set(cars[0].p.x, cars[0].y+2.05, cars[0].p.z); prize.visible = false; g.add(prize); }
   let t = .5; const shots = cars.slice().reverse().map(c => { const q = { c, a: t, b: t+DUR[c.i] }; t = q.b; return q; }); X.pod = { g, cars, shots, t0: now(), wide: t, s0, focus: cars[0].e, last: -1, cup: prize }; return X.pod;
@@ -141,6 +141,7 @@ function rocket() { const g = X.gate, c = Math.cos(g.a), s = Math.sin(g.a), u = 
 const at = (s, d, y) => { const p = S.tk.at(s, d); return [p.x, p.y+y, p.z]; };
 const tall = () => innerWidth < innerHeight;
 X.cam = (t, me) => {
+  if (SV.replay.on) return SV.replay.cam();
   if (X.pod) { const d = X.pod, k = t-d.t0, q = d.shots.find(z => k < z.b); if (q) { const u = clamp((k-q.a)/(q.b-q.a), 0, 1), e = q.c, sd = e.i === 2 ? -1 : 1, D = tall() ? 1.45 : 1; return { p: at(d.s0-(9.4-u*1.7)*D, DS[e.i]+sd*lerp(3.6, 1.2, ease(u)), HS[e.i]+lerp(.35, 1.0, u)), l: [e.p.x, e.y+.72+(k < q.a ? .4 : 0), e.p.z], fov: lerp(44, 37, ease(u))*(tall() ? 1.12 : 1), k: 1, cut: true }; }
     const u = k-d.wide, z = ease(clamp(u/2.6, 0, 1)), o = Math.sin(u*.22)*4.2; return { p: at(d.s0-lerp(10, tall() ? 23 : 17.5, z), o, lerp(1.5, 2.5, z)), l: at(d.s0+2, 0, lerp(2, tall() ? 3 : 4.2, z)), fov: lerp(40, tall() ? 58 : 50, z), k: 1, cut: true }; }
   if (S.phase !== 'race' || !me || X.still) return null; const rt = SV.rules.raceTime();
@@ -152,7 +153,7 @@ X.cam = (t, me) => {
   return null;
 };
 X.finishCam = me => { const sd = me.d > 0 ? -1 : 1; X.fc = { t: now(), p: at(50, sd*(S.tk.W-1.3), 1.05) }; };
-X.reset = () => { X.fc = null; X.final = 0; bolt.at = 0; shells.length = later.length = 0; Object.assign(pu, { f: 0, ca: 0, hurt: 0, grey: 0 }); X.done = new Set(); };
+X.reset = () => { SV.replay.reset(); X.fc = null; X.final = 0; bolt.at = 0; shells.length = later.length = 0; Object.assign(pu, { f: 0, ca: 0, hurt: 0, grey: 0 }); X.done = new Set(); };
 X.update = (t, dt, cam) => { sky(dt, cam); finish(dt, t); if (S.phase === 'race') { X.done = X.done||new Set(); for (const e of S.ents) if (e.fin && !X.done.has(e.id)) { X.done.add(e.id); if ((S.g.md|0) < 2) X.cross(e, S.rank.indexOf(e)+1); } } podium(dt); party(dt); };
 void mix; void v3;
 })();

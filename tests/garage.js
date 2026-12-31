@@ -1,0 +1,10 @@
+// гараж без браузера: звёзды, открытие вещей, вид машины по сети. node garage.js
+const G=require('path').join(__dirname,'../js/');for(const f of ['core','garage','rules','series','modes'])require(G+f+'.js');
+const SV=globalThis.SV,A=SV.gar,S=SV.game,R=SV.rules;let bad=0;const ok=(n,v,x)=>{console.log(v?'ок   ':'ПЛОХО',n,x===undefined?'':x);if(!v)bad++};
+const n={col:SV.COLORS.length,rim:A.RIMS.length,dec:A.DECS.length,jet:A.JETS.length};for(const k in n)ok('у каждой вещи есть цена: '+k,A.AT[k].length===n[k]&&A.AT[k].every((v,i,a)=>!i||v>=a[i-1]),n[k]);
+A.stars=0;ok('сначала открыты восемь цветов и заводской вид',A.AT.col.filter((v,i)=>A.open('col',i)).length===8&&['rim','dec','jet'].every(k=>A.open(k,0)&&!A.open(k,1)));
+const e=o=>A.earn({n:8,done:true,...o});ok('победа 3, второе и третье 2, остальные 1',e({place:1})===3&&e({place:2})===2&&e({place:3})===2&&e({place:4})===1&&e({place:8})===1);ok('не доехал или ехал один: ничего',e({place:1,done:false})===0&&A.earn({place:1,n:1,done:true})===0);ok('вдвоём победа дешевле, команда и кубок добавляют',A.earn({place:1,n:2,done:true})===2&&e({place:5,team:true})===2&&e({place:1,cup:true})===6);
+let races=0,got=0;while(A.next()&&races<999){races++;got+=A.give(races%3?2:3).got.length}ok('всё открывается за разумное число заездов',races>30&&races<70&&got===8+7+7+6,races+' заездов, вещей '+got);
+{const o={rim:5,dec:7,jet:6};ok('вид укладывается в число и обратно',JSON.stringify(A.read(A.pack(o)))===JSON.stringify(o));ok('чужое число не ломает',[NaN,-1,1e9,'x',null,undefined,65535].every(v=>{const q=A.read(A.clean(v));return q.rim<n.rim&&q.dec<n.dec&&q.jet<n.jet&&q.rim>=0&&q.dec>=0&&q.jet>=0}))}
+{const p=R.info({n:'а',c:3,k:15,lk:A.pack({rim:2,dec:3,jet:4})});ok('цвет и вид доходят по сети',p.k===15&&p.lk===A.pack({rim:2,dec:3,jet:4}));for(const md of [0,1,2,3]){const g=R.freshG(md===3?SV.modes.arena():0);g.md=md;g.bt=7;const l=R.lineup(g,[{id:'ч',...p}]),me=l.find(q=>q[0]==='ч');ok('состав, режим '+md,me[6]===p.lk&&(md===1?me[3]===SV.modes.TEAM[me[5]].col:me[3]===15)&&l.every(q=>A.clean(q[6])===q[6]))}}
+console.log(bad?'ПЛОХО '+bad:'всё ок');process.exit(bad?1:0);

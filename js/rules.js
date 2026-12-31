@@ -20,18 +20,19 @@ R.maxHp = e => CARS[e.car].hp; R.raceTime = () => S.run ? S.tick/120 : clock()-S
 
 /* ---------- состав ---------- */
 R.cleanName = n => String(n||'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 13) || 'Гонщик';
-R.info = p => ({ n: R.cleanName(p.n), c: clamp(p.c|0, 0, CARS.length-1), k: clamp(p.k|0, 0, 7), rd: p.rd ? 1 : 0, sd: clamp(p.sd|0, 0, 2) });
+const look = n => SV.gar ? SV.gar.clean(n) : 0;   // диски, наклейка и огонь турбо одним числом (garage.js)
+R.info = p => ({ n: R.cleanName(p.n), c: clamp(p.c|0, 0, CARS.length-1), k: clamp(p.k|0, 0, SV.COLORS.length-1), lk: look(p.lk), rd: p.rd ? 1 : 0, sd: clamp(p.sd|0, 0, 2) });
 R.freshG = (tr, tm, ss) => ({ ph: 'lobby', tr, lp: 3, bt: 5, sk: .95, r: 0, st: 0, gr: [], pt: {}, ff: 0, tm: tm|0, ss: ss|0, cup: null, tt: [], md: 0, ts: null, tw: [0, 0], ko: [], kn: 0 });
 const mode = () => S.g ? S.g.md|0 : 0;   // 0 гонка, 1 команды, 2 выбывание, 3 арена: чем они отличаются, написано в modes.js
-// состав заезда собирает ведущий: [id, имя, машина, цвет, бот ли, команда]
-R.lineup = (g, people) => { const rnd = SV.rng((Date.now()|0)+g.r*77), used = new Set(people.map(p => p.k)), l = people.map(p => [p.id, p.n, p.c, p.k, 0]); g.bt = Math.min(g.bt, SV.MAXCAR-l.length); const k = g.md|0, side = k === 1 ? SV.modes.size(people, g.bt) : 0, nb = side ? side*2-l.length : k ? Math.max(g.bt, 2-l.length) : g.bt;   // режимам нужен хотя бы один соперник
+// состав заезда собирает ведущий: [id, имя, машина, цвет, бот ли, команда, вид из гаража]
+R.lineup = (g, people) => { const rnd = SV.rng((Date.now()|0)+g.r*77), used = new Set(people.map(p => p.k)), l = people.map(p => [p.id, p.n, p.c, p.k, 0, 0, p.lk|0]); g.bt = Math.min(g.bt, SV.MAXCAR-l.length); const k = g.md|0, side = k === 1 ? SV.modes.size(people, g.bt) : 0, nb = side ? side*2-l.length : k ? Math.max(g.bt, 2-l.length) : g.bt;   // режимам нужен хотя бы один соперник
   // в чемпионате боты одни и те же от первой гонки до последней
   const old = g.cup && g.cup.i > 0 ? g.gr.filter(q => q[4]) : [];
-  for (let i = 0; i < nb; i++) { if (old.length) { if (old[i]) { l.push(old[i].slice()); used.add(old[i][3]); } continue; } let c = Math.floor(rnd()*8); while (used.has(c) && used.size < 8) c = (c+1)%8; used.add(c); l.push(['b'+i, BOTS[(i+g.r)%BOTS.length], Math.floor(rnd()*CARS.length), c, 1]); }
+  for (let i = 0; i < nb; i++) { if (old.length) { if (old[i]) { l.push(old[i].slice()); used.add(old[i][3]); } continue; } let c = Math.floor(rnd()*8); while (used.has(c) && used.size < 8) c = (c+1)%8; used.add(c); l.push(['b'+i, BOTS[(i+g.r)%BOTS.length], Math.floor(rnd()*CARS.length), c, 1, 0, SV.gar ? SV.gar.bot(rnd) : 0]); }
   if (side) return SV.modes.split(l, people, side, rnd);
   for (let i = l.length-1; i > 0; i--) { const j = Math.floor(rnd()*(i+1)); [l[i],l[j]] = [l[j],l[i]]; } return l; };
 R.clearEnts = () => { for (const e of S.ents) V().delCar(e); S.ents = []; S.objs = []; V().fx.clear(); };
-const enter = (q, i) => { const g = S.g, [id, n, c, k, bot, tm] = q, e = SV.makeEnt(id, bot ? 'bot' : id === S.id ? 'me' : 'net', R.cleanName(n), clamp(c|0,0,CARS.length-1), clamp(k|0,0,7)), p = SV.gridSlot(S.tk, i); SV.place(e, S.tk, p.s, p.d, -1); if (p.turn) e.h += p.turn; if (g.md === 1) e.team = tm ? 1 : 0; e.out = 0; e.fans = 0; e.seed = i*13+g.r*5+3; e.skill = g.sk*(bot ? .97+SV.rng(e.seed)()*.06 : .95); V().addCar(e); S.ents.push(e); if (id === S.id) S.me = e; return e; };
+const enter = (q, i) => { const g = S.g, [id, n, c, k, bot, tm, lk] = q, e = SV.makeEnt(id, bot ? 'bot' : id === S.id ? 'me' : 'net', R.cleanName(n), clamp(c|0,0,CARS.length-1), clamp(k|0,0,SV.COLORS.length-1)), p = SV.gridSlot(S.tk, i); e.lk = look(lk); SV.place(e, S.tk, p.s, p.d, -1); if (p.turn) e.h += p.turn; if (g.md === 1) e.team = tm ? 1 : 0; e.out = 0; e.fans = 0; e.seed = i*13+g.r*5+3; e.skill = g.sk*(bot ? .97+SV.rng(e.seed)()*.06 : .95); V().addCar(e); S.ents.push(e); if (id === S.id) S.me = e; return e; };
 R.setup = () => { const g = S.g; R.clearEnts(); S.me = null; S.rank = []; S.kills.clear(); S.got.clear(); S.wrecks.clear(); S.hitAt.clear(); S.gone = []; S.lead = []; S.ring = S.ring.slice(-3); Object.assign(S, { beep: 4, perfect: 0, pause: false, spec: null, endNow: false, warn: null, over: 0, place: 0 }); S.stat = { hit: 0, got: 0 };
   for (const k of S.tk.kites) { k.off = 0; k.gen = 0; k.kind = SV.kiteKind(k, g.r*3+g.tr); } g.gr.forEach(enter); R.rankLocal(); if (SV.ta) SV.ta.setup(); };
 R.revive = id => { const i = S.g.gr.findIndex(q => q[0] === id); if (i >= 0 && !byId(id)) { S.gone = S.gone.filter(x => x.id !== id); enter(S.g.gr[i], i); } };

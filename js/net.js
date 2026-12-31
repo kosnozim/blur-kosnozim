@@ -7,14 +7,18 @@
    и заодно занимает адрес комнаты, чтобы код и ссылка продолжали работать. */
 (function () {
 'use strict';
-const SV = window.SV, PRE = 'sem-vetrov-9-', ABC = 'abcdefghjkmnpqrstuvwxyz23456789', MAX = 8;
+const SV = window.SV, PRE = 'sem-vetrov-10-', ABC = 'abcdefghjkmnpqrstuvwxyz23456789', MAX = 8;
 SV.newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => ABC[b % ABC.length]).join('');
 SV.cleanCode = s => String(s||'').toLowerCase().replace(/^.*#/, '').replace(/[^a-z0-9]/g, '').slice(0, 8);
 let lib = null;
 const load = () => lib || (lib = window.Peer ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'lib/peerjs.min.js'; s.onload = ok; s.onerror = () => { lib = null; no(new Error('Не загрузился сетевой модуль. Обновите страницу.')); }; document.head.append(s); }));
-const opts = () => { const b = new URLSearchParams(location.search).get('broker'); if (!b) return { debug: 0 }; const [host, port] = b.split(':'); return { host, port: +port || 443, path: '/', secure: !port || +port === 443, debug: 0 }; };
+/* Пути соединения. Сначала браузеры ищут друг друга напрямую; не вышло — данные идут через пересыльщиков PeerJS.
+   Обычно до них идут по UDP, а строгие сети его закрывают, поэтому тот же адрес добавлен и по TCP */
+const ice = () => { const d = window.peerjs && window.peerjs.util && window.peerjs.util.defaultConfig, l = d && d.iceServers; if (!l) return null; return { ...d, iceServers: l.map(s => { const u = [].concat(s.urls), t = u.filter(x => /^turn:/.test(x) && !/transport=/.test(x)); return t.length ? { ...s, urls: [...u, t[0]+'?transport=tcp'] } : s; }) }; };
+const opts = () => { const b = new URLSearchParams(location.search).get('broker'), c = ice(); if (!b) return c ? { debug: 0, config: c } : { debug: 0 }; const [host, port] = b.split(':'); return { host, port: +port || 443, path: '/', secure: !port || +port === 443, debug: 0, ...(c ? { config: c } : {}) }; };
 const WHY = { 'peer-unavailable': 'Заезда с таким кодом нет. Проверьте код или попросите новую ссылку.', full: 'В заезде уже восемь машин. Попроситесь в следующий.', 'unavailable-id': 'busy', 'browser-incompatible': 'Этот браузер не умеет прямые соединения. Подойдут свежие Chrome, Edge, Safari или Firefox.' };
 const why = e => WHY[e && e.type] || 'Не получилось связаться с другими игроками. Проверьте интернет; рабочий VPN или файрвол может мешать.';
+WHY.timeout = WHY.closed = 'Комната есть, но сеть не пропускает соединение. Выключите VPN или попробуйте другую сеть, например раздайте интернет с телефона.';
 const T = () => performance.now(), sleep = ms => new Promise(r => setTimeout(r, ms)), shut = c => { try { c.close(); } catch (e) { /* уже закрыто */ } };
 const okP = p => p && typeof p === 'object' && !Array.isArray(p) && JSON.stringify(p).length < 6000;
 const clear = c => !c.dataChannel || c.dataChannel.bufferedAmount < 2e5;
@@ -81,6 +85,13 @@ const open = (room, id, ms) => new Promise((ok, no) => { const p = room.peer = i
   p.on('open', x => { if (up) return; up = true; clearTimeout(tm); room.id = x; ok(); });
   p.on('error', e => { if (!up) { clearTimeout(tm); p.destroy(); return no(new Error(why(e))); } if (e.type === 'peer-unavailable' && room.pend && String(e.message).includes(room.pend.id)) room.pend.end({ type: 'peer-unavailable' }); }); });
 
+/* проверка связи: виден ли брокер и какие пути открывает эта сеть. Возвращает { broker, direct, relay } */
+SV.netCheck = async () => {
+  await load(); const o = { broker: false, direct: false, relay: false };
+  const b = new Promise(ok => { const p = new window.Peer(opts()), end = v => { clearTimeout(t); try { p.destroy(); } catch (e) { /* уже закрыто */ } ok(v); }, t = setTimeout(() => end(false), 8000); p.on('open', () => end(true)); p.on('error', () => end(false)); });
+  const g = new Promise(ok => { let pc; try { pc = new RTCPeerConnection(ice()||undefined); } catch (e) { return ok(); } const end = () => { clearTimeout(t); try { pc.close(); } catch (e) { /* уже закрыто */ } ok(); }, t = setTimeout(end, 9000); pc.onicecandidate = e => { if (!e.candidate) return end(); const s = e.candidate.candidate; if (/ typ (srflx|prflx) /.test(s)) o.direct = true; if (/ typ relay /.test(s)) { o.relay = true; if (o.direct) end(); } }; pc.createDataChannel('x'); pc.createOffer().then(d => pc.setLocalDescription(d)).catch(end); });
+  [o.broker] = await Promise.all([b, g]); return o;
+};
 SV.hostGame = async code => { await load(); const r = new Room(code); await open(r, PRE+code, 15000); r.isHost = true; r.hostId = r.id; r.start(); return r; };
 SV.joinGame = async code => { await load(); const r = new Room(code); await open(r, null, 15000); r.start(); try { await r.find(PRE+code, 15000); } catch (e) { r.close(); throw new Error(why(e)); } return r; };
 })();

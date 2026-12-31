@@ -48,17 +48,17 @@ SV.FX = class {
   }
   /* огонь турбо: короткий фиолетовый язычок у каждой выхлопной трубы, больше ничего. Размер задан трубой, поэтому экран он не закрывает.
      Метим его нулевой альфой, как машины: иначе размытие скорости растянет огонь по дороге */
-  jetInit() { const n = 32, g = quad(), at = (k, s) => { const a = new T.InstancedBufferAttribute(new Float32Array(n*s), s); a.setUsage(T.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.jp = at('aP', 4); this.jv = at('aV', 4); this.jn = 0; this.jN = n; g.instanceCount = 0; this.jg = g;
+  jetInit() { const n = 32, g = quad(), at = (k, s) => { const a = new T.InstancedBufferAttribute(new Float32Array(n*s), s); a.setUsage(T.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.jp = at('aP', 4); this.jv = at('aV', 4); this.jc = at('aC', 3); this.jn = 0; this.jN = n; g.instanceCount = 0; this.jg = g;
     const m = new T.Mesh(g, G.shader({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor,
-      vertexShader: `attribute vec4 aP,aV; varying vec2 vQ; varying float vL,vS; void main(){ vec4 b=svPlace(vec4(aP.xyz+aV.xyz,1.)),a=svPlace(vec4(aP.xyz,1.)); float r=aP.w*1.7; vec2 d=b.xy/b.z*a.z-a.xy; float l=length(d); d=l>1e-4?d/l:vec2(0.,1.); vS=aV.w; vL=l/r;
+      vertexShader: `attribute vec4 aP,aV; attribute vec3 aC; varying vec3 vC; varying vec2 vQ; varying float vL,vS; void main(){ vC=aC; vec4 b=svPlace(vec4(aP.xyz+aV.xyz,1.)),a=svPlace(vec4(aP.xyz,1.)); float r=aP.w*1.7; vec2 d=b.xy/b.z*a.z-a.xy; float l=length(d); d=l>1e-4?d/l:vec2(0.,1.); vS=aV.w; vL=l/r;
         float e=position.y*.5+.5; vQ=vec2(position.x*1.25,mix(-1.25,vL+1.25,e)); vec4 m=mix(a,b,clamp(vQ.y/max(vL,.01),0.,1.)); m.xy=a.xy+(d*vQ.y+vec2(d.y,-d.x)*vQ.x)*r; m.z+=.04; gl_Position=projectionMatrix*m; }`,
-      fragmentShader: `varying vec2 vQ; varying float vL,vS; void main(){ float t=clamp(vQ.y/max(vL,.01),0.,1.),w=.86+.14*svN(vec2(vQ.y*1.6-uT*26.,vS*9.)); float rr=mix(.74,.16,pow(t,.75))*w, D=length(vec2(vQ.x,vQ.y-t*vL))/rr;
+      fragmentShader: `varying vec3 vC; varying vec2 vQ; varying float vL,vS; void main(){ float t=clamp(vQ.y/max(vL,.01),0.,1.),w=.86+.14*svN(vec2(vQ.y*1.6-uT*26.,vS*9.)); float rr=mix(.74,.16,pow(t,.75))*w, D=length(vec2(vQ.x,vQ.y-t*vL))/rr;
         float o=smoothstep(1.,.25,D)*(1.-t*.55), c=smoothstep(.62,.05,D)*smoothstep(.75,.0,t); if(o<.004) discard; float fg=exp(-length(vW-cameraPosition)*uFog.x);
-        gl_FragColor=vec4((vec3(.30,.045,.92)*o*1.5+vec3(.62,.42,1.)*c*1.5)*fg,o); }` }));
+        gl_FragColor=vec4((vC*o*1.5+mix(vC,vec3(1.),.45)*c*1.5)*fg,o); }` }));
     m.frustumCulled = false; m.layers.set(2); m.renderOrder = 10; this.g.add(m); }
-  jet(e, dt, u, sx, cz) { const on = e.tail > 0; e.jet = clamp((e.jet||0)+(on ? dt*9 : -dt*7), 0, 1); if (!e.jet) return; const k = e.jet, B = u.body, h = e.h+u.spinA, t = G.u.uT.value; e.mesh.updateWorldMatrix(false, false); B.updateWorldMatrix(false, false);
-    G.dyn.add(3, e.x+sx*(u.rear-.35), e.z+cz*(u.rear-.35), 1.5, 1.5, VIO, .8*k, 0);
-    u.info.ex.forEach(([x, y, z, r], i) => { if (this.jn >= this.jN) return; const l = (.11+r*3.3)*k*(.9+.1*Math.sin(t*61+i*2.1)*Math.sin(t*37+i)), j = this.jn++; JV.set(x, y, z-.01).applyMatrix4(B.matrixWorld); this.jp.setXYZW(j, JV.x, JV.y, JV.z, r*(.7+.3*k)); this.jv.setXYZW(j, -Math.sin(h)*l, .015*l, -Math.cos(h)*l, i*.37); }); }
+  jet(e, dt, u, sx, cz) { const on = e.tail > 0; e.jet = clamp((e.jet||0)+(on ? dt*9 : -dt*7), 0, 1); if (!e.jet) return; const k = e.jet, B = u.body, h = e.h+u.spinA, t = G.u.uT.value, J = SV.gar.JETS[u.jet|0], c = J[1]||[.5+.5*Math.sin(t*5), .5+.5*Math.sin(t*5+2.1), .5+.5*Math.sin(t*5+4.2)], lc = J[1] ? (JC[u.jet|0] = JC[u.jet|0]||C(J[2])) : JR.setRGB(c[0], c[1], c[2]); e.mesh.updateWorldMatrix(false, false); B.updateWorldMatrix(false, false);
+    G.dyn.add(3, e.x+sx*(u.rear-.35), e.z+cz*(u.rear-.35), 1.5, 1.5, lc, .8*k, 0);
+    u.info.ex.forEach(([x, y, z, r], i) => { if (this.jn >= this.jN) return; const l = (.11+r*3.3)*k*(.9+.1*Math.sin(t*61+i*2.1)*Math.sin(t*37+i)), j = this.jn++; JV.set(x, y, z-.01).applyMatrix4(B.matrixWorld); this.jp.setXYZW(j, JV.x, JV.y, JV.z, r*(.7+.3*k)); this.jv.setXYZW(j, -Math.sin(h)*l, .015*l, -Math.cos(h)*l, i*.37); this.jc.setXYZ(j, c[0], c[1], c[2]); }); }
   // пятно на земле: 0 — копоть, 1 — иней, 2 — ударное кольцо цвета col
   decal(x, y, z, r, kind, life, col) { const i = this.di, c = col ? (col.clone ? col : C(col)) : HOT; this.di = (i+1)%this.dn; this.dP.setXYZW(i, x, y, z, r); this.dT.setXYZW(i, G.u.uT.value, kind, life, R()); this.dC.setXYZ(i, c.r, c.g, c.b); this.dP.needsUpdate = this.dT.needsUpdate = this.dC.needsUpdate = true; }
   // огненный клуб: сам светится, остывает от белого к красному
@@ -141,5 +141,5 @@ SV.FX = class {
     this.wm.visible = wind > .02; if (this.wm.visible) { const m = this.wm.material.uniforms; m.uK.value = Math.min(1, wind); m.uD.value = dir; this.wp.forEach((s, i) => { s[2] -= dt*(75+wind*95); if (s[2] < -4) { s[2] = 46+R()*14; s[0] = R()*6.283; } this.wa.setXYZW(i, Math.cos(s[0])*s[1]*1.5, Math.sin(s[0])*s[1]*.7+.8, s[2], s[3]*Math.min(1,(60-s[2])/20)); }); this.wa.needsUpdate = true; }
   }
 };
-SV.FX.HUE = HUE; const VIO = C('#7a2cff'), JV = new T.Vector3(), SOOT = C('#25262a'), FIRE = C('#ff6a20'), TAIL = C('#ff1608'), SMOKE = C('#c9ccd2'), SPRAY = C('#dfe8f2'), DUST = C('#8d7f6b'), ICE = C('#cfefff'), WHITE = C('#ffffff');
+SV.FX.HUE = HUE; const JC = [], JR = new T.Color(), JV = new T.Vector3(), SOOT = C('#25262a'), FIRE = C('#ff6a20'), TAIL = C('#ff1608'), SMOKE = C('#c9ccd2'), SPRAY = C('#dfe8f2'), DUST = C('#8d7f6b'), ICE = C('#cfefff'), WHITE = C('#ffffff');
 })();

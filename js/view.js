@@ -3,14 +3,14 @@
 'use strict';
 const SV = window.SV, T = THREE, G = SV.gfx, S = SV.game, R = SV.rules, W = SV.WINDS, X = SV.show, { clamp, lerp, angDiff } = SV, $ = id => document.getElementById(id), now = () => SV.now();
 const V = SV.view = {}, cam = new T.PerspectiveCamera(62, 1, .3, 1700), canvas = $('gl'); let fx = null, pr = 1;
-const camS = V.cam = { p: new T.Vector3(0,5,-10), h: 0, fov: 62, shake: 0, orb: .6, snap: true, back: 0 };
+const camS = V.cam = { p: new T.Vector3(0,5,-10), h: 0, fov: 62, shake: 0, orb: .6, snap: true, back: 0, view: 0 };
 const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const hex = k => SV.COLORS[k][1], fmt = V.fmt = ms => { const s = Math.max(0, ms)/1000, m = Math.floor(s/60); return m+':'+(Math.floor((s-m*60)*100)/100).toFixed(2).padStart(5, '0').replace('.', ','); }, sec = v => v.toFixed(1).replace('.', ',');
 
 /* ---------- запуск и размер ---------- */
 V.init = () => { G.init(canvas, cam); recall(); V.size(); };
 // эффекты создаём после загрузки текстур: дыму нужна своя
-V.ready = () => { fx = V.fx = new SV.FX(G.scene); X.init(fx); V.fresh = 2; };
+V.ready = () => { fx = V.fx = new SV.FX(G.scene); X.init(fx); V.fresh = 2; SV.replay.init(); };
 let wide = 0, high = 0;
 /* зеркало заднего вида: рамка и место заданы в стилях (#mir), картинку в неё рисует G.frame */
 const rear = V.rear = { k: 0, on: false, was: [], before() { const t = now(); this.was = S.ents.filter(c => c.mesh).map(c => [c.mesh, c.mesh.visible]); for (const c of S.ents) if (c.mesh) c.mesh.visible = c !== S.me && !c.out && (!(c.ghost || c.inv > t) || Math.sin(t*26) > -.55); const b = fx.bub.get(S.me.id); if (b) { this.was.push([b, b.visible]); b.visible = false; } }, after() { for (const [m, v] of this.was) m.visible = v; } };
@@ -34,7 +34,7 @@ V.track = (i, a) => { a = a || { tm: 0, ss: 0 }; const key = i+'|'+a.tm+'|'+a.ss
   S.w = SV.buildWorld(S.tk, SV.TIMES[a.tm][0], SV.SEASONS[a.ss][0]); X.track(S.tk, S.w); SV.names.place(S.tk.L|0); G.scene.add(S.w.group); mapBase(); V.fresh = Math.max(1, V.fresh||0); };
 
 /* ---------- машины и подписи ---------- */
-V.addCar = e => { e.mesh = SV.makeCar(e.car, hex(e.col)); G.scene.add(e.mesh); if (e.kind === 'me' || e.show) return; const d = e.tag = el('div', 'tag'); d.append(el('b'), el('span', '', e.name), el('i')); d.lastChild.append(el('u')); d.style.setProperty('--c', hex(e.col)); d.style.opacity = 0; $('tags').append(d); };
+V.addCar = e => { e.mesh = SV.makeCar(e.car, hex(e.col), e.lk, e.col); G.scene.add(e.mesh); if (e.kind === 'me' || e.show) return; const d = e.tag = el('div', 'tag'); d.append(el('b'), el('span', '', e.name), el('i')); d.lastChild.append(el('u')); d.style.setProperty('--c', hex(e.col)); d.style.opacity = 0; $('tags').append(d); };
 V.ghost = (m, on) => { if (on) { G.scene.add(m); V.fresh = Math.max(1, V.fresh||0); } else { G.scene.remove(m); SV.freeCar(m); } };
 V.delCar = e => { e.say = null; if (e.mesh) { G.scene.remove(e.mesh); SV.freeCar(e.mesh); e.mesh = null; } if (e.tag) { e.tag.remove(); e.tag = null; } if (fx) fx.bubble(e.id, false, 0, -99, 0, 0); };
 const KEY = G.C('#ffe6cc'), RIM = G.C('#9fc4ff'), v3 = new T.Vector3(), look = new T.Vector3(), boxes = [];
@@ -49,34 +49,39 @@ function tags(dt) {
 // точка на экране над машиной
 const pt = (e, h) => { v3.set(e.x, e.y+h, e.z).project(cam); return [(v3.x+1)/2*wide, (1-v3.y)/2*high]; };
 /* ---------- камера: своя машина, а после финиша — кто ещё едет ---------- */
-const target = V.target = () => { const me = S.me; if (X.pod) return X.pod.focus; if (S.phase !== 'race' || !me || !me.fin) return me || S.ents[0]; const run = S.rank.filter(e => !e.fin && e !== me); if (!run.length) return me; const s = R.byId(S.spec); if (s && run.includes(s)) return s; if (now() < (S.specAt||0)) return me; S.spec = run[0].id; camS.snap = true; return run[0]; };
+const target = V.target = () => { const me = S.me; if (X.pod) return X.pod.focus; if (SV.replay.on) return SV.replay.on.b; if (S.phase !== 'race' || !me || !me.fin) return me || S.ents[0]; const run = S.rank.filter(e => !e.fin && e !== me); if (!run.length) return me; const s = R.byId(S.spec); if (s && run.includes(s)) return s; if (now() < (S.specAt||0)) return me; S.spec = run[0].id; camS.snap = true; return run[0]; };
 V.spec = d => { const run = S.rank.filter(e => !e.fin && e !== S.me); if (!run.length) return; const i = run.findIndex(e => e.id === S.spec); S.spec = run[(i+d+run.length)%run.length].id; S.specAt = 0; camS.snap = true; };
+// вид: сзади, с капота, из салона. После аварии, при взгляде назад и в заставках камера снаружи
+const inside = c => { const x = cam.position.x-c.x, z = cam.position.z-c.z, s = Math.sin(c.h), k = Math.cos(c.h), h = c.mesh.userData.half; return Math.abs(x*k-z*s) < h[0]+.25 && Math.abs(x*s+z*k) < h[1]+.3; };
+let eye = false; try { camS.view = clamp(+localStorage.getItem('sv.view')|0, 0, 2); } catch (e) { /* хранилище закрыто */ }
+V.setView = v => { camS.view = (v+3)%3; try { localStorage.setItem('sv.view', camS.view); } catch (e) { /* хранилище закрыто */ } return SV.cabin.NAMES[camS.view]; };
 function camera(dt) {
-  const e = target(), t = now(); if (!e) return null; let fv = 0; const sp = Math.hypot(e.vx, e.vz), chase = S.phase === 'race' && (!e.fin);
+  const e = target(), t = now(); eye = false; if (!e) return null; let fv = 0; const sp = Math.hypot(e.vx, e.vz), chase = S.phase === 'race' && (!e.fin);
   if (chase) {
     const back = camS.back && e === S.me ? Math.PI : 0, vd = sp > 6 && !(e.wreck > 0) ? e.h+clamp(angDiff(Math.atan2(e.vx, e.vz)-e.h), -.7, .7)*.55 : e.h; camS.h += angDiff(vd-camS.h)*(1-Math.exp(-dt*(camS.snap ? 1e3 : e.wreck > 0 ? 1 : 6.5))); const H = camS.h+back; { const ac = (sp-(camS.sp||0))/Math.max(dt, .008); camS.sp = sp; camS.ac = lerp(camS.ac||0, clamp(ac, -40, 30), 1-Math.exp(-dt*5)); camS.sw = lerp(camS.sw||0, clamp((e.yaw||0)*sp*.012, -.85, .85), 1-Math.exp(-dt*3.2)); } const low = clamp((sp-30)/45, 0, 1), dist = 6.5+sp*.016+clamp(camS.ac*.05, -1.1, 1.3)+(e.tail > 0 ? .7 : 0)+(wide < high ? 1.6 : 0); v3.set(e.x-Math.sin(H)*dist-Math.cos(H)*camS.sw, 0, e.z-Math.cos(H)*dist+Math.sin(H)*camS.sw);
     camS.y = camS.snap ? e.y : lerp(camS.y, e.y, 1-Math.exp(-dt*11)); const q = { x: v3.x, z: v3.z, idx: e.idx }; S.tk.locate(q); v3.y = Math.max(camS.y+2.45-low*.5, q.gy+1.2); camS.snap = false; cam.position.copy(v3); look.set(e.x+Math.sin(H)*7, camS.y+1.15, e.z+Math.cos(H)*7);
     camS.fov = lerp(camS.fov, 60+clamp(sp/66, 0, 1.3)*13+(e.tail > 0 ? 15 : 0)+(wide < high ? 12 : 0), 1-Math.exp(-dt*(e.tail > 0 ? 9 : 3.4)));
-  } else { const r = S.phase === 'race' || S.phase === 'res'; camS.orb += dt*(r ? .3 : .16); const a = e.h+Math.PI*.12+(r ? camS.orb : .34+Math.sin(camS.orb)*.34), D = r ? 8.5 : 7.4; cam.position.set(e.x+Math.sin(a)*D, e.y+(r ? 2.6 : 1.5), e.z+Math.cos(a)*D); look.set(e.x, e.y+.7, e.z); camS.fov = lerp(camS.fov, wide > 860 ? 42 : 54, 1-Math.exp(-dt*5)); camS.snap = true; }
-  fv = camS.fov; const q = X.cam(t, S.me); if (q) { cam.position.lerp(v3.set(...q.p), q.k); look.lerp(v3.set(...q.l), q.k); fv = lerp(fv, q.fov, q.k); }
+  } else { const r = S.phase === 'race' || S.phase === 'res'; camS.orb += dt*(r ? .3 : .16); camS.tail = lerp(camS.tail||0, r ? 0 : V.flame ? 1 : V.side2 ? .34 : 0, 1-Math.exp(-dt*3)); const a = e.h+Math.PI*(.12+.62*camS.tail)+(r ? camS.orb : .34+Math.sin(camS.orb)*.34), D = r ? 8.5 : 7.4; cam.position.set(e.x+Math.sin(a)*D, e.y+(r ? 2.6 : 1.5), e.z+Math.cos(a)*D); look.set(e.x, e.y+(r || wide <= 860 ? .7 : .18), e.z); camS.fov = lerp(camS.fov, wide > 860 ? 42 : 54, 1-Math.exp(-dt*5)); camS.snap = true; }
+  fv = camS.fov; const q = X.cam(t, S.me); if (chase && !q && camS.view && e === S.me && !camS.back && !(e.wreck > 0) && e.mesh) { eye = true; fv = SV.cabin.place(camS.view, e, cam, look, dt, wide < high); } if (!eye || camS.view !== 2) SV.cabin.hide(); if (q) { cam.position.lerp(v3.set(...q.p), q.k); look.lerp(v3.set(...q.l), q.k); fv = lerp(fv, q.fov, q.k); }
   // дрожь от скорости и удары
-  const buzz = chase && !q ? clamp((sp-44)/40, 0, 1)*.0045+(e.tail > 0 ? .004 : 0) : 0; camS.shake = Math.max(0, camS.shake-dt*1.9); const k = camS.shake*camS.shake*.4; cam.position.x += Math.sin(t*61)*k; cam.position.y += Math.sin(t*73)*k; cam.lookAt(look); if (k > .001 || buzz) { cam.rotateX((Math.sin(t*47)+Math.sin(t*83+1))*(k*.022+buzz*.5)); cam.rotateY((Math.sin(t*53+2)+Math.sin(t*71))*(k*.018+buzz*.4)); } cam.rotateZ((chase && !q ? camS.sw*-.062 : 0)+Math.sin(t*39)*k*.03); if (Math.abs(cam.fov-fv) > .05) { cam.fov = fv; cam.updateProjectionMatrix(); }
+  const buzz = chase && !q ? clamp((sp-44)/40, 0, 1)*.0045+(e.tail > 0 ? .004 : 0) : 0; camS.shake = Math.max(0, camS.shake-dt*1.9); const k = camS.shake*camS.shake*.4; cam.position.x += Math.sin(t*61)*k; cam.position.y += Math.sin(t*73)*k; cam.lookAt(look); if (k > .001 || buzz) { cam.rotateX((Math.sin(t*47)+Math.sin(t*83+1))*(k*.022+buzz*.5)); cam.rotateY((Math.sin(t*53+2)+Math.sin(t*71))*(k*.018+buzz*.4)); } cam.rotateZ((chase && !q ? camS.sw*(eye ? -.02 : -.062) : 0)+Math.sin(t*39)*k*.03); if (Math.abs(cam.fov-fv) > .05) { cam.fov = fv; cam.updateProjectionMatrix(); }
   return e;
 }
 V.draw = dt => {
   if (V.fresh) { if (V.fresh > 1) fx.warm(cam.position); G.prime(); if (V.fresh > 1) fx.clear(); V.fresh = 0; }
-  const t = now(), e = camera(dt), race = S.phase === 'race', cars = S.ents.filter(c => !c.out), near = cars.map(c => [Math.hypot(c.x-cam.position.x, c.z-cam.position.z), c]).sort((a, b) => a[0]-b[0]);
-  near.forEach(([d, c], i) => { if (!c.mesh) return; if (c.show) c.vx = c.vz = 0; SV.poseCar(c.mesh, c, dt, t); SV.carLod(c.mesh, i < G.Q.lod && d < 34 ? 0 : 1); if (c.mesh.userData.beam) c.mesh.userData.beam.visible = d < 95 && G.u.uNight.value > .3 && !(c.wreck > 0); c.mesh.visible = (d > 3.1 || c === e) && (!(c.ghost || c.inv > t) || c.kind === 'me' || Math.sin(t*26) > -.55); fx.car(c, dt, S.tk.W+S.tk.wide(c.s||0), race || S.phase === 'res'); fx.bubble(c.id, c.calm > 0, c.x, c.y, c.z, t, c === S.me); });
+  const RP = SV.replay; if (RP.on && S.phase !== 'res') RP.stop(); RP.tick(); dt = RP.step(dt);
+  const t = now(), e = camera(dt), race = S.phase === 'race', calm = !race && !X.pod && !RP.on, cars = S.ents.filter(c => !c.out), near = cars.map(c => [Math.hypot(c.x-cam.position.x, c.z-cam.position.z), c]).sort((a, b) => a[0]-b[0]);
+  near.forEach(([d, c], i) => { if (!c.mesh) return; if (c.show) c.vx = c.vz = 0; SV.poseCar(c.mesh, c, dt, t); SV.carLod(c.mesh, i < G.Q.lod && d < 34 ? 0 : 1); if (c.mesh.userData.beam) c.mesh.userData.beam.visible = d < 95 && G.u.uNight.value > .3 && !(c.wreck > 0); c.mesh.visible = (c === e || (eye ? !inside(c) : d > 3.1)) && (!(c.ghost || c.inv > t) || c.kind === 'me' || Math.sin(t*26) > -.55); fx.car(c, dt, S.tk.W+S.tk.wide(c.s||0), race || S.phase === 'res'); fx.bubble(c.id, c.calm > 0, c.x, c.y, c.z, t, c === S.me); if (V.flame && c.show && c === S.me) { c.tail = 1; fx.jet(c, dt, c.mesh.userData, Math.sin(c.h), Math.cos(c.h)); } });
   for (const c of S.ents) if (c.out && c.mesh && c.mesh.visible) { c.mesh.visible = false; fx.bubble(c.id, false, 0, -99, 0, 0); }
   // витрина: мягкий ключевой свет со стороны камеры и холодный контровой
-  X.studio(!race && e && !X.pod ? e : null, cam);
-  if (!race && e && !X.pod) { const kx = cam.position.x-e.x, kz = cam.position.z-e.z, L = Math.hypot(kx, kz)||1, px = kx/L, pz = kz/L; G.dyn.add(3, e.x+px*3.4-pz*2.6, e.z+pz*3.4+px*2.6, 7.5, 7.5, KEY, 2.3, 0); G.dyn.add(3, e.x+px*2.6+pz*3.6, e.z+pz*2.6-px*3.6, 6, 6, RIM, 1.5, 0); }
+  X.studio(calm && e ? e : null, cam);
+  if (calm && e) { const kx = cam.position.x-e.x, kz = cam.position.z-e.z, L = Math.hypot(kx, kz)||1, px = kx/L, pz = kz/L; G.dyn.add(3, e.x+px*3.4-pz*2.6, e.z+pz*3.4+px*2.6, 7.5, 7.5, KEY, 2.3, 0); G.dyn.add(3, e.x+px*2.6+pz*3.6, e.z+pz*2.6-px*3.6, 6, 6, RIM, 1.5, 0); }
   const sp = e ? Math.hypot(e.vx, e.vz) : 0, live = race && e && !e.fin; fx.update(t, dt, cam, camS.h, live ? clamp((sp-48)/40, 0, .5)+(e.tail > 0 ? .5 : 0) : 0); X.update(t, dt, cam); SV.names.update(cam); const foc = X.pod ? X.gate : e && e.mesh ? e.mesh.position : cam.position; S.w.road.cars(cars); S.w.update(t, dt, cam, foc); tags(dt); marker(); SV.talk.update(dt, pt);
   const me = S.me, mine = race && me && !me.fin; const go = !(S.solo && S.pause); SV.audio.engine({ me, ents: cars, cam, rt: race ? R.raceTime() : 0, run: race && go, live: !!mine && !(me.wreck > 0) && go, coast: !!(race && me && me.fin) && go, W: S.tk.W+(me ? S.tk.wide(me.s) : 0), wet: G.u.uWet.value, echo: !race ? .12 : me && (S.tk.def.overs||[]).some(f => Math.abs(S.tk.gap(f*S.tk.L, me.s)) < 11) ? .42 : ['salt','river'].includes(S.tk.def.key) ? .15 : .07 });
   rear.update(dt, !!mine && !camS.back && filmed !== '1' && !X.still);
   G.frame(dt, foc, { rear, blur: live ? clamp((sp-32)/40, 0, 1)*.7+(e.tail > 0 ? .3 : 0) : 0, lens: lens(dt, t, live && e === me ? me : null) });
   if (race && e && document.body.dataset.film !== '1') SV.gauge.draw(dt, e, clamp(e.hp/R.maxHp(e), 0, 1), R.raceTime());
-  film(race && !X.still ? (R.raceTime() < -1.5 || (me && me.fin && X.fc && t < S.specAt) ? '1' : me && me.wreck > .35 ? '2' : '') : X.pod && t-X.pod.t0 < X.pod.wide ? '1' : '');
+  film(race && !X.still ? (R.raceTime() < -1.5 || (me && me.fin && X.fc && t < S.specAt) ? '1' : me && me.wreck > .35 ? '2' : '') : RP.on || (X.pod && t-X.pod.t0 < X.pod.wide) ? '1' : '');
   if (X.pod) { const s = V.side = lerp(V.side||0, t-X.pod.t0 > X.pod.wide+.2 ? 1 : 0, 1-Math.exp(-dt*4)); if (s > .002) { if (wide > 860 || wide > high) cam.setViewOffset(wide, high, wide*.25*s, 0, wide, high); else cam.setViewOffset(wide, high, 0, high*.27*s, wide, high); } } else V.side = 0;
 };
 let filmed = ''; const film = v => { if (v !== filmed) { filmed = v; document.body.dataset.film = v; } };

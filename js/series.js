@@ -22,7 +22,7 @@ const C = SV.cup = {
     for (const r of c.t) while (r[5].length <= n) r[5].push(0);
     c.t.sort(C.better); while (c.t.length > 8) { let i = c.t.length-1; while (i > 0 && now.has(c.t[i][0])) i--; c.t.splice(i, 1); } },
   place: (g, id) => g.cup.t.findIndex(r => r[0] === id)+1,
-  clean(c) { if (!c || !Array.isArray(c.l) || c.l.length < 3 || c.l.length > 5) return null; const T = SV.TRACKS.length; return { l: c.l.map(x => clamp(int(x), 0, T-1)), i: clamp(int(c.i), -1, c.l.length-1), t: (Array.isArray(c.t) ? c.t : []).filter(r => Array.isArray(r) && Array.isArray(r[5])).slice(0, 8).map(r => [String(r[0]), R.cleanName(r[1]), clamp(int(r[2]), 0, SV.CARS.length-1), clamp(int(r[3]), 0, 7), int(r[4]), r[5].slice(0, 5).map(int)]) }; },
+  clean(c) { if (!c || !Array.isArray(c.l) || c.l.length < 3 || c.l.length > 5) return null; const T = SV.TRACKS.length; return { l: c.l.map(x => clamp(int(x), 0, T-1)), i: clamp(int(c.i), -1, c.l.length-1), t: (Array.isArray(c.t) ? c.t : []).filter(r => Array.isArray(r) && Array.isArray(r[5])).slice(0, 8).map(r => [String(r[0]), R.cleanName(r[1]), clamp(int(r[2]), 0, SV.CARS.length-1), clamp(int(r[3]), 0, SV.COLORS.length-1), int(r[4]), r[5].slice(0, 5).map(int)]) }; },
 };
 
 /* ---------- титулы ----------

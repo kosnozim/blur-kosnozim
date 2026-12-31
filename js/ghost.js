@@ -24,7 +24,7 @@ function decode(tk, off, str, ms) {
 const all = {}; // трасса → [{ n, c, k, ms, off, d }]
 const okRow = (tr, g) => g && Object.hasOwn(SV.LAPMIN, tr) && typeof g.n === 'string' && Number.isInteger(g.ms) && g.ms >= SV.LAPMIN[tr]*1000 && g.ms < 6e5 && g.c >= 0 && g.c < SV.CARS.length && g.off >= 0 && g.off <= DT && typeof g.d === 'string' && Math.abs(g.d.length/7*DT-g.ms) < DT*4;
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(all)); } catch (e) { /* хранилище закрыто */ } };
-function put(tr, g) { if (!okRow(tr, g)) return false; const l = all[tr] = all[tr]||[], o = l.findIndex(q => low(q.n) === low(g.n)); if (o >= 0) { if (l[o].ms <= g.ms) return false; l.splice(o, 1); } l.push({ n: R.cleanName(g.n), c: g.c|0, k: clamp(g.k|0, 0, 7), ms: g.ms, off: g.off, d: g.d }); l.sort((a, b) => a.ms-b.ms); if (l.length > KEEP) { const me = S.me ? low(S.me.name) : ''; let i = l.length-1; if (low(l[i].n) === me) i--; l.splice(i, 1); } save(); return true; }
+function put(tr, g) { if (!okRow(tr, g)) return false; const l = all[tr] = all[tr]||[], o = l.findIndex(q => low(q.n) === low(g.n)); if (o >= 0) { if (l[o].ms <= g.ms) return false; l.splice(o, 1); } l.push({ n: R.cleanName(g.n), c: g.c|0, k: clamp(g.k|0, 0, SV.COLORS.length-1), ms: g.ms, off: g.off, d: g.d }); l.sort((a, b) => a.ms-b.ms); if (l.length > KEEP) { const me = S.me ? low(S.me.name) : ''; let i = l.length-1; if (low(l[i].n) === me) i--; l.splice(i, 1); } save(); return true; }
 try { const q = JSON.parse(localStorage.getItem(SAVE)); for (const tr in q) for (const g of Array.isArray(q[tr]) ? q[tr] : []) if (okRow(tr, g)) (all[tr] = all[tr]||[]).push(g); } catch (e) { /* первый запуск */ }
 
 /* ---------- путь по отсечкам ---------- */
